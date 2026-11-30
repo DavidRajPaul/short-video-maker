@@ -4,6 +4,60 @@ import type { z } from "zod";
 import type { shortVideoSchema } from "../utils";
 import { calculateVolume } from "../utils";
 
+
+/** December-only background. All motion is derived from the Remotion frame. */
+const ChristmasQuizBackground: React.FC<{t: number}> = ({ t }) => (
+  <AbsoluteFill style={{background:"linear-gradient(155deg,#f04442 0%,#c81c39 42%,#8b1230 100%)"}}>
+    <AbsoluteFill style={{background:"radial-gradient(ellipse at 50% 5%,#ffba7866 0%,transparent 48%)"}} />
+    <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position:"absolute",inset:0}}>
+      {/* Warm garland and gently twinkling bulbs. */}
+      <path d="M-20 32 Q270 195 540 54 Q810 195 1100 32" fill="none" stroke="#154e3c" strokeWidth="21" strokeLinecap="round"/>
+      {Array.from({length:19},(_,i)=>{
+        const x=i*60, y=52+107*Math.sin(Math.PI*(x%540)/540);
+        const glow=.72+.28*Math.sin(t*2.1+i*1.7);
+        return <g key={i} opacity={glow}>
+          <circle cx={x} cy={y+16} r="23" fill="#ffcb68" opacity=".17"/>
+          <rect x={x-5} y={y-3} width="10" height="11" rx="3" fill="#1c513e"/>
+          <circle cx={x} cy={y+14} r="9" fill={i%3===0?"#fff8d8":i%3===1?"#ffce61":"#ff957c"}/>
+        </g>;
+      })}
+      {/* Subtle, continuous snow; no random or external assets. */}
+      {Array.from({length:48},(_,i)=>{
+        const x=((i*173+47)%1080)+Math.sin(t*.72+i)*14;
+        const y=((i*317+73+t*(23+(i%5)*7))%1980)-30;
+        return <circle key={"snow"+i} cx={x} cy={y} r={2+i%5} fill="#fff8e7" opacity={.24+(i%4)*.11}/>;
+      })}
+      {/* Small animated hanging baubles, kept outside the quiz card. */}
+      {[{x:95,y:323,c:"#f9c65d"},{x:980,y:315,c:"#fce8b8"}].map((o,i)=><g key={i} transform={`rotate(${Math.sin(t*1.4+i)*4} ${o.x} 90)`}>
+        <path d={`M${o.x} 90 V${o.y-36}`} stroke="#ffe6a3" strokeWidth="3" opacity=".7"/>
+        <rect x={o.x-12} y={o.y-42} width="24" height="15" rx="4" fill="#ffe4a0"/>
+        <circle cx={o.x} cy={o.y} r="34" fill={o.c}/>
+        <path d={`M${o.x-29} ${o.y} Q${o.x} ${o.y+20} ${o.x+29} ${o.y}`} stroke="#a82138" strokeWidth="5" fill="none" opacity=".65"/>
+        <circle cx={o.x-11} cy={o.y-12} r="7" fill="#fff9e5" opacity=".8"/>
+      </g>)}
+      {/* Snowy foreground, with the tree and gifts framed in the existing footer space. */}
+      <path d="M0 1722 Q230 1665 540 1748 T1080 1702 V1920 H0Z" fill="#f8c9c7"/>
+      <path d="M0 1800 Q300 1728 580 1804 T1080 1778 V1920 H0Z" fill="#fff4ec"/>
+      <g transform={`translate(84 1540) rotate(${Math.sin(t*.9)*1.3} 108 205)`}>
+        <rect x="96" y="175" width="25" height="52" rx="5" fill="#794237"/>
+        <path d="M108 16 L36 117 H70 L12 193 H204 L146 117 H181Z" fill="#145b43"/>
+        <path d="M108 16 L36 117 H70 L12 193 H108Z" fill="#25815b"/>
+        <path d="M25 174 Q108 196 191 174 M53 106 Q108 126 163 106" stroke="#f6cf72" strokeWidth="5" fill="none" opacity=".8"/>
+        {[[108,53],[76,103],[141,118],[51,160],[116,157],[167,170]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r="7" fill={i%2?"#ffdf75":"#ff9691"} opacity={.73+.27*Math.sin(t*2+i)}/>)}
+        <path d="M108 0 L115 13 L130 15 L119 26 L122 41 L108 34 L94 41 L97 26 L86 15 L101 13Z" fill="#ffe78d" opacity={.86+.14*Math.sin(t*2)}/>
+      </g>
+      {[{x:710,y:1674,w:95,h:76,c:"#1f7757",r:"#ffd97f"},{x:820,y:1646,w:120,h:104,c:"#f5bd64",r:"#bd2440"},{x:950,y:1690,w:75,h:60,c:"#ba2443",r:"#fff1bf"}].map((g,i)=><g key={i} transform={`translate(${g.x} ${g.y+Math.sin(t*1.6+i)*3})`}>
+        <rect width={g.w} height={g.h} rx="7" fill={g.c}/>
+        <rect x={g.w*.44} width={g.w*.13} height={g.h} fill={g.r}/>
+        <rect x="-4" y="-5" width={g.w+8} height="17" rx="4" fill={g.c} stroke={g.r} strokeWidth="2"/>
+        <path d={`M${g.w/2} -5 C${g.w*.1} -40,${g.w*.1} 0,${g.w/2} -5 C${g.w*.9} -40,${g.w*.9} 0,${g.w/2} -5`} fill="none" stroke={g.r} strokeWidth="7" strokeLinecap="round"/>
+      </g>)}
+    </svg>
+    {/* Dark lower edge preserves the existing white footer text over the snowy scene. */}
+    <div style={{position:"absolute",left:0,right:0,bottom:0,height:230,background:"linear-gradient(transparent,#8b1230d9 60%,#8b1230)"}} />
+  </AbsoluteFill>
+);
+
 /**
  * Dedicated Bible-quiz presentation. Unlike the devotional renderer, no timed
  * Whisper captions are drawn. The full question and all three choices remain
@@ -25,9 +79,12 @@ export const BibleQuizVideo: React.FC<z.infer<typeof shortVideoSchema>> = ({ sce
   const bob = Math.sin(t * 2.7) * 15;
   const tilt = Math.sin(t * 2.3) * 2.4;
   const font = "Arial, Helvetica, sans-serif";
+  // The daily 4 PM IST render uses the festive scene throughout December, then restores the ark.
+  const isChristmasMonth = new Date(Date.now() + 330 * 60 * 1000).getUTCMonth() === 11;
   return (
     <AbsoluteFill style={{overflow:"hidden",background:"#79d7ff",fontFamily:font}}>
       {/* Continuous playful storybook animation, never stock footage. */}
+      {isChristmasMonth ? <ChristmasQuizBackground t={t}/> : <>
       <AbsoluteFill style={{background:"linear-gradient(180deg,#4aa9f4 0%,#8be8e7 61%,#ffe1aa 100%)"}} />
       <div style={{position:"absolute",left:760,top:160,width:220,height:220,borderRadius:"50%",background:"#ffe97b",boxShadow:"0 0 0 22px #ffe97b40,0 0 80px #fff1a0"}} />
       {Array.from({length:8},(_,i)=><div key={"ray"+i} style={{position:"absolute",left:864,top:270,width:250,height:8,background:"#fff5a18a",borderRadius:10,transformOrigin:"0 50%",transform:`rotate(${i*45+t*5}deg)`}} />)}
@@ -51,6 +108,7 @@ export const BibleQuizVideo: React.FC<z.infer<typeof shortVideoSchema>> = ({ sce
         <div style={{position:"absolute",left:76,top:212,width:692,height:138,background:"#a75b32",clipPath:"polygon(0 0,100% 0,86% 100%,14% 100%)",borderTop:"19px solid #f2b866"}} />
         {[257,297].map(y=><div key={y} style={{position:"absolute",left:186,top:y,width:470,height:11,background:"#efb96d",borderRadius:12}} />)}
       </div>
+      </>}
       <div style={{position:"absolute",left:0,right:0,top:180,height:88,display:"flex",alignItems:"center",justifyContent:"center"}}>
         <span style={{background:"#163e69",color:"#fff",padding:"19px 58px",borderRadius:70,fontSize:39,fontWeight:900,letterSpacing:3,boxShadow:"0 10px 26px #1a517d60"}}>GRACE IN A MINUTE</span>
       </div>
