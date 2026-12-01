@@ -59,17 +59,15 @@ export function composeNarrationAudio(segments: NarratedAudioSegment[]): {
     const segmentMs = pcm.length / BYTES_PER_SAMPLE * 1000 / SAMPLE_RATE;
     for (const caption of segment.captions) {
       // Each Whisper transcript is relative to its *own* speech segment.
-      if (caption.startMs < 0 || caption.endMs < caption.startMs) {
+      if (!Number.isFinite(caption.startMs) || !Number.isFinite(caption.endMs) ||
+          caption.startMs < 0 || caption.endMs < caption.startMs) {
         throw new Error("Invalid caption timestamps");
       }
-      if (caption.startMs > segmentMs + 250 || caption.endMs > segmentMs + 250) {
-        throw new Error("Caption exceeds synthesized segment duration");
-      }
-      captions.push({
-        text: caption.text,
-        startMs: Math.round(startMs + caption.startMs),
-        endMs: Math.round(startMs + Math.min(caption.endMs, segmentMs)),
-      });
+      // Whisper can report padded tail timestamps beyond the actual PCM.
+      const start = Math.round(startMs + caption.startMs);
+      const end = Math.round(startMs + Math.min(caption.endMs, segmentMs));
+      if (end <= start) continue;
+      captions.push({ text: caption.text, startMs: start, endMs: end });
     }
     pieces.push(pcm);
     elapsedSamples += pcm.length / BYTES_PER_SAMPLE;

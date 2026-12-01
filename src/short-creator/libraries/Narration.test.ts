@@ -84,7 +84,24 @@ describe("sample-accurate captions and silence", () => {
 
   it("rejects incompatible WAV input and invalid timestamps", () => {
     expect(()=>composeNarrationAudio([{wav:new ArrayBuffer(30),captions:[],pauseAfterMs:0}])).toThrow();
-    expect(()=>composeNarrationAudio([{wav:wavForDuration(500),captions:[{text:"bad",startMs:700,endMs:800}],pauseAfterMs:0}]))
-      .toThrow(/exceeds/);
+    expect(()=>composeNarrationAudio([{wav:wavForDuration(500),captions:[{text:"bad",startMs:400,endMs:300}],pauseAfterMs:0}]))
+      .toThrow(/Invalid caption timestamps/);
+  });
+
+  it("clips Whisper padding to speech and drops captions entirely outside it", () => {
+    const result = composeNarrationAudio([
+      {wav:wavForDuration(500),captions:[
+        {text:"last word",startMs:400,endMs:850},
+        {text:"padding",startMs:510,endMs:1000},
+      ],pauseAfterMs:300},
+      {wav:wavForDuration(500),captions:[
+        {text:"next scene",startMs:100,endMs:350},
+      ],pauseAfterMs:0},
+    ]);
+    expect(result.audioLength).toBe(1.3);
+    expect(result.captions).toEqual([
+      {text:"last word",startMs:400,endMs:500},
+      {text:"next scene",startMs:900,endMs:1150},
+    ]);
   });
 });
