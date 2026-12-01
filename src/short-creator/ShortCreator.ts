@@ -1,5 +1,6 @@
 import { allowedText, runMedia, screenFootage } from "./libraries/StockSafety";
 import { christmasCard } from "./christmas";
+import { renderDevotionalFallback } from "./devotionalFallback";
 import { ensureChristmasMusic } from "./christmasMusic";
 import { getChristmasFootage, rememberChristmasClips } from "./christmasFootage";
 import { randomInt } from "node:crypto";
@@ -283,16 +284,13 @@ export class ShortCreator {
         selectedId = await selectStock(this.pexelsApi, rotatedTerms, "nature", 6);
         if (selectedId) {
           logger.info({ videoId, index, selectedId }, "Using screened moving nature fallback");
-        } else if (previousFootage) {
-          await runMedia("ffmpeg", [
-            "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", previousFootage.path,
-            "-t", String(audioLength + 0.2), "-an", "-threads", "2", "-preset", "ultrafast",
-            "-pix_fmt", "yuv420p", tempVideoPath,
-          ], { timeout: 90000 });
-          selectedId = previousFootage.id;
-          logger.warn({ videoId, index, selectedId }, "Nature fallback exhausted; continuing approved moving footage");
         } else {
-          throw new Error(`No approved moving footage for devotional scene ${index + 1}`);
+          selectedId = await renderDevotionalFallback(
+            this.config.packageDirPath, tempVideoPath, crop, audioLength, previousFootage,
+          );
+          logger.warn({ videoId, index, selectedId }, previousFootage
+            ? "Nature fallback exhausted; continuing approved moving footage"
+            : "Nature fallback exhausted; using bundled moving nature footage");
         }
       }
       if (!selectedId) {
