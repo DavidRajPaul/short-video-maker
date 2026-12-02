@@ -31,7 +31,7 @@ const growthPatches=[["const p=BANK.find(item=>!exists(item));","// Growth exper
 let nextCode=target.parameters.jsCode.replace(older.m[0],"const BANK="+JSON.stringify(newer.items)+";");
 if(growth){
  for(const [before,after] of growthPatches){
-  if(nextCode.includes(after)&&!nextCode.includes(before))continue;
+  if(nextCode.includes(after))continue;
   if(nextCode.split(before).length!==2)throw Error("Live selector differs; refusing growth update");
   nextCode=nextCode.replace(before,after);
  }
