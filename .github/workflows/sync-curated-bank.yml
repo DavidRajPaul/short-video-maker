@@ -1,6 +1,12 @@
 name: Sync curated Bible quizzes to active 4PM workflow
 on:
   workflow_dispatch:
+    inputs:
+      apply_growth:
+        description: Apply reviewed format and topic rotation to the active quiz selector
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -10,6 +16,7 @@ jobs:
     env:
       N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
       APPLY_BANK: 'true'
+      APPLY_GROWTH: ${{ inputs.apply_growth }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
