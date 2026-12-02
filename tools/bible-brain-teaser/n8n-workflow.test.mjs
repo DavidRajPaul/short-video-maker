@@ -66,7 +66,7 @@ test("curated Bible bank supports at least two months without fact repeats",()=>
 });
 
  test("growth selection avoids recent formats and books while preserving approved questions",()=>{
- const bank=JSON.parse(choose.parameters.jsCode.match(/const BANK=(\\[[^;]+\\]);/)[1]);
+ const bank=JSON.parse(choose.parameters.jsCode.match(/const BANK=(\[[^;]+\]);/)[1]);
  const rows=bank.slice(0,19).map((p,i)=>({puzzle_id:p[0],created_at_utc:new Date(Date.UTC(2026,10,13+i)).toISOString()}));
  const result=run(rows)[0].json;
  const last=bank[18], next=bank.find(p=>p[0]===result.puzzleId);
