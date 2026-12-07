@@ -1,7 +1,7 @@
 name: Grace approved editorial rollout (one time)
 on:
   pull_request:
-    types: [opened]
+    types: [synchronize]
     branches: [main]
     paths: ['.github/workflows/grace-editorial-release.yml']
 permissions:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'release/grace-editorial-2026-12-07'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'release/grace-editorial-2026-12-07' && github.event.before == '41a81fbfadf5a6a9b5617fa0589c24c0422e9707'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
