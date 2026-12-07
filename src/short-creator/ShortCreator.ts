@@ -165,6 +165,20 @@ export class ShortCreator {
       config.orientation || OrientationEnum.portrait;
 
     let coverBackground: string | undefined;
+    let quizImage: string | undefined;
+    if (config.quizCard) {
+      // Curated context photo, not a generated answer or a remote URL supplied by users.
+      const q = config.quizCard.question;
+      if (/who.*(?:pharaoh|egypt)/i.test(q) && !/where|which (?:city|country|place)/i.test(q) && !config.quizCard.choices.some(x=>/egypt|luxor|temple|ramses/i.test(x))) {
+        const imageFile = path.join(this.config.tempDirPath, `${cuid()}-quiz-context.jpg`);
+        tempFiles.push(imageFile);
+        try {
+          await runMedia("curl", ["--fail","--location","--proto","=https","--max-time","8","--max-filesize","2000000","--user-agent","GraceInAMinute/1.0 (educational Bible quiz)","--output",imageFile,"https://upload.wikimedia.org/wikipedia/commons/8/87/Luxor-Tempel.jpg"], {timeout:10000});
+          await runMedia("ffprobe", ["-v","error","-select_streams","v:0","-show_entries","stream=width,height","-of","json",imageFile], {timeout:4000});
+          quizImage = `http://localhost:${this.config.port}/api/tmp/${path.basename(imageFile)}`;
+        } catch { logger.info("Optional quiz photo unavailable; retaining standard quiz card"); }
+      }
+    }
     let previousFootage: { path: string; id: string } | undefined;
     let index = 0;
     for (const scene of inputScenes) {
@@ -273,7 +287,7 @@ export class ShortCreator {
       };
 
       selectedId = await selectStock(this.pexelsApi, scene.searchTerms, strictChristianVisuals, maxAttempts);
-      if (!selectedId && strictChristianVisuals) {
+      if (!selectedId) {
         const natureTerms = [
           "ocean waves rocky coast",
           "forest river flowing",
@@ -293,38 +307,8 @@ export class ShortCreator {
             : "Nature fallback exhausted; using bundled moving nature footage");
         }
       }
-      if (!selectedId) {
-        // Last-resort, bundled stills keep a scene renderable without weakening
-        // the safety or devotional checks applied to downloaded footage.
-        const fallbackPath = path.join(
-          this.config.packageDirPath,
-          "public",
-          "grace",
-          `scene-${index % 6}.jpg`,
-        );
-        if (!fs.existsSync(fallbackPath)) {
-          throw new Error(
-            `Stock footage exhausted for scene ${index + 1} after ${maxAttempts} attempts and bundled fallback image is missing.`,
-          );
-        }
-        await runMedia(
-          "ffmpeg",
-          [
-            "-y", "-loglevel", "error", "-loop", "1", "-i", fallbackPath,
-            "-t", String(audioLength + 0.2),
-            "-vf", crop,
-            "-r", "30", "-an", "-threads", "2", "-preset", "ultrafast",
-            "-pix_fmt", "yuv420p", tempVideoPath,
-          ],
-          { timeout: 90000 },
-        );
-        selectedId = `bundled-still-${index % 6}`;
-        logger.warn(
-          { videoId, index, attempts: maxAttempts, fallback: path.basename(fallbackPath) },
-          "Stock footage exhausted; using bundled still-image fallback",
-        );
-      }
-      if (strictChristianVisuals && previousFootage?.id !== selectedId) {
+      if (!selectedId) throw new Error("No moving devotional footage available");
+      if (previousFootage?.id !== selectedId) {
         previousFootage = { path: tempVideoPath, id: selectedId };
       }
       logger.info({videoId,index,selectedId},"Approved scene source");
@@ -333,7 +317,7 @@ export class ShortCreator {
       if (index === 0) {
         const coverFile = tempVideoPath + ".jpg";
         tempFiles.push(coverFile);
-        await runMedia("ffmpeg", ["-y", "-loglevel", "error", "-i", tempVideoPath,
+        await runMedia("ffmpeg", ["-y", "-loglevel", "error", "-ss", String(Math.min(.6, audioLength / 3)), "-i", tempVideoPath,
           "-frames:v", "1", "-q:v", "2", coverFile], { timeout: 30000 });
         coverBackground = `http://localhost:${this.config.port}/api/tmp/${path.basename(coverFile)}`;
       }
@@ -368,7 +352,7 @@ export class ShortCreator {
           },
           durationMs: totalDuration * 1000,
           paddingBack: config.paddingBack,
-          quizCard: config.quizCard,
+          quizCard: config.quizCard ? {...config.quizCard, image: quizImage} : undefined,
           ...{
             captionBackgroundColor: config.captionBackgroundColor,
             captionPosition: config.captionPosition,
