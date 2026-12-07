@@ -37,7 +37,7 @@ return $input.all().map(({json}) => {
   const config = {
     ...(json.renderConfig || {}),
     narrationProfile: DEFAULT_PROFILE,
-    speechSpeed: DEFAULT_SPEED,
+    speechSpeed: json.format === "morning_prayer" ? 0.85 : DEFAULT_SPEED,
     voice: json.renderConfig?.voice ?? "af_heart",
   };
   // No content from external input can override the canonical profile after assignment.
@@ -50,7 +50,10 @@ return $input.all().map(({json}) => {
     const explanation = requiredText(json.explanationText, "explanationText");
     const prayer = requiredText(json.prayerText, "prayerText");
     const reference = requiredText(json.verseReference, "verseReference");
+    const question = requiredText(json.hook, "hook");
+    if (!question.endsWith("?")) throw new Error("Evening hook must be a question");
     scenes = [
+      scene(question, termsFor(json, "scripture"), "reflective", 250),
       scene(verse, termsFor(json, "scripture"), "reverent", 900),
       scene(explanation, termsFor(json, "explanation"), "uplifting", 500),
       scene(prayer, termsFor(json, "prayer"), "warm", 800),
@@ -90,7 +93,7 @@ return $input.all().map(({json}) => {
       renderPayload: { scenes, config },
       narrationValidation: {
         format,
-        scriptureFirst: format === "evening_verse",
+        scriptureBeforeExplanation: format === "evening_verse",
         expectedSpokenVerse: format === "evening_verse" ? json.verseText.trim() : null,
         manualPreviewRequired: true,
         readyToPublish: false,
