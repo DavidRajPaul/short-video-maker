@@ -1,0 +1,57 @@
+name: Grace editorial preflight (read only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'integrations/n8n/**'
+      - '.github/workflows/grace-editorial-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  editorial:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'growth/devotional-editorial-december-2026'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test integrations/n8n/editorial-quality-gate.test.mjs
+      - name: Prepare and test candidate against current live code (no writes)
+        run: node integrations/n8n/prepare-live-editorial-dry-run.mjs
+      - name: Read live workflow structure without credentials or raw prompts
+        run: |
+          node --input-type=module <<'JS'
+          const key=process.env.N8N_API_KEY;
+          if(!key)throw Error('n8n key unavailable');
+          for(const [label,id] of [['daily','TCMiKoaj2xkNvK1L'],['quiz','nB10Ub0ZIxCe5gHI'],['countdown','lw6IvbrIW71nU1nO'],['publisher','UyXSFUjWdkjuqK1p']]){
+            const r=await fetch('https://meetdavidraj7.n8n-wsk.com/api/v1/workflows/'+id,{headers:{'X-N8N-API-KEY':key},signal:AbortSignal.timeout(20000)});
+            if(!r.ok)throw Error(label+' HTTP '+r.status);
+            const w=await r.json();
+            console.log(JSON.stringify({label,active:w.active,activeVersionId:!!w.activeVersionId,nodeCount:w.nodes.length,timezone:w.settings?.timezone,nodes:w.nodes.map(n=>({name:n.name,type:n.type,keys:Object.keys(n.parameters??{})}))}));
+            if(label==='daily'){
+              const relevant=new Set(['Build Gemini Prompt','Parse Script','Build Movie Payload','Map Script to Expressive Adapter','Expressive Narration Adapter','Validate and Apply Narration','Verify Evening KJV Source']);
+              for(const n of w.nodes.filter(n=>relevant.has(n.name))){
+                const code=String(n.parameters?.jsCode??'');
+                // Only emit editorial/render lines; never dump whole workflow, credentials, tokens or arbitrary strings.
+                const lines=code.split('\n').map((s,i)=>({line:i+1,text:s.trim()})).filter(x=>/\b(hook|verseText|verseReference|speechSpeed|coverTitle|coverSubtitle|strictChristianVisuals|searchTerms|format|prayerText|explanationText|sceneSearchTerms|scenes|scriptureFirst|renderPayload|description|hashtags|title)\b/i.test(x.text)&&!/https?:|secret|token|credential|authorization|api.?key|password|bearer/i.test(x.text)).slice(0,100).map(x=>({line:x.line,text:x.text.replace(/[A-Za-z0-9_-]{32,}/g,'[redacted]').slice(0,500)}));
+                console.log(JSON.stringify({node:n.name,lines}));
+              }
+              const child=w.nodes.find(n=>n.name==='Generate Validated Evening Script')?.parameters?.workflowId?.value;
+              if(typeof child==='string'&&/^[A-Za-z0-9_-]{5,40}$/.test(child)){
+                const res=await fetch('https://meetdavidraj7.n8n-wsk.com/api/v1/workflows/'+child,{headers:{'X-N8N-API-KEY':key},signal:AbortSignal.timeout(20000)});
+                if(res.ok){const childW=await res.json();console.log(JSON.stringify({label:'evening-generator',id:child,active:childW.active,activeVersionId:!!childW.activeVersionId,nodes:childW.nodes.map(n=>({name:n.name,type:n.type,keys:Object.keys(n.parameters??{})}))}));
+                  for(const n of childW.nodes.filter(n=>['Build Gemini Prompt','Validate Gemini','Validate Groq','Validate OpenRouter','Use Reviewed Reflection or Hold','Format Accepted Script','Map Script to Expressive Adapter','Expressive Narration Adapter','Validate and Apply Narration'].includes(n.name))){
+                    const code=String(n.parameters?.jsCode??'');
+                    const lines=code.split('\n').map((s,i)=>({line:i+1,text:s.trim()})).filter(x=>/\b(hook|verseText|verse_text|verseReference|speechSpeed|coverTitle|strictChristianVisuals|format|prayerText|explanationText|sceneSearchTerms|scenes|scriptureFirst|renderPayload|short_title|description|hashtags)\b/i.test(x.text)&&!/https?:|secret|token|credential|authorization|api.?key|password|bearer/i.test(x.text)).slice(0,70).map(x=>({line:x.line,text:x.text.replace(/[A-Za-z0-9_-]{32,}/g,'[redacted]').slice(0,2400)}));
+                    console.log(JSON.stringify({childNode:n.name,lines}));
+                  }
+                }
+              }
+              console.log(JSON.stringify({label:'daily-schedule',rule:w.nodes.find(n=>n.name==='Schedule Trigger')?.parameters?.rule}));
+            }
+          }
+          JS

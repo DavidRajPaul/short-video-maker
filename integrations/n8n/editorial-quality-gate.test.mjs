@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const fn=new Function("$input",readFileSync(new URL("./editorial-quality-gate.code.js",import.meta.url),"utf8"));
+const base={now:"2026-12-07T03:00:00Z",slotId:"2026-12-07-morning",historyLoaded:true,history:[],candidate:{format:"morning_prayer",topicId:"work-overwhelm",title:"When Life Feels Overwhelming",script:"Father, give me patience for today. Amen.",coverTitle:"Strength for Today",coverImageHash:"a",description:"A prayer for strength today.",topicHashtag:"TrustGod"}};
+const run=j=>fn({all:()=>[{json:j}]})[0].json;
+test("valid candidate never authorizes publishing",()=>{const r=run(base);assert.equal(r.qualityGate.ok,true);assert.equal(r.qualityGate.publishAllowed,false);assert.equal(r.metadata.instagram.caption.match(/#/g).length,4)});
+test("history is mandatory",()=>assert.equal(run({...base,historyLoaded:false}).qualityGate.ok,false));
+test("duplicate title, cover, and script rejected",()=>assert.equal(run({...base,history:[{...base.candidate,publishedAt:base.now}]}).qualityGate.ok,false));
+test("fact needs independent review",()=>assert.equal(run({...base,candidate:{...base.candidate,format:"bible_facts"}}).qualityGate.ok,false));
+test("verse mismatch rejected",()=>assert.ok(run({...base,candidate:{...base.candidate,format:"evening_verse",verseText:"wrong",verseReference:"Mark 4:38"},trustedVerse:{translation:"KJV",text:"right",reference:"Mark 4:38"}}).qualityGate.reasons.includes("exact KJV verse/reference mismatch")));
+test("existing reservation does not generate another asset",()=>assert.equal(run({...base,history:[{slotId:base.slotId}]}).qualityGate.ok,false));

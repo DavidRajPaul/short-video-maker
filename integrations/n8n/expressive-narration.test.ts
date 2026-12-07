@@ -12,10 +12,11 @@ function run(json: Record<string, unknown>) {
 const terms = ["bible", "church"];
 
 describe("n8n expressive narration adapter", () => {
-  it("emits scripture first with exact source text and no spoken direction tags", () => {
+  it("emits question then exact source scripture and no spoken direction tags", () => {
     const verse = "The Lord is my shepherd; I shall not want.";
     const result = run({
       format: "evening_verse",
+      hook: "Why is the Lord called a shepherd?",
       verseText: verse,
       verseReference: "Psalm 23:1",
       explanationText: "You do not walk alone.",
@@ -23,8 +24,8 @@ describe("n8n expressive narration adapter", () => {
       searchTerms: terms,
     });
     expect(result.renderPayload.scenes.map((s: {text:string})=>s.text))
-      .toEqual([verse, "You do not walk alone.", "Father, guide us. Amen."]);
-    expect(result.renderPayload.scenes[0].narration.segments[0]).toEqual({
+      .toEqual(["Why is the Lord called a shepherd?", verse, "You do not walk alone.", "Father, guide us. Amen."]);
+    expect(result.renderPayload.scenes[1].narration.segments[0]).toEqual({
       text: verse, delivery: "reverent", pauseAfterMs: 900,
     });
     expect(result.renderPayload.config).toMatchObject({
@@ -49,7 +50,7 @@ describe("n8n expressive narration adapter", () => {
   });
 
   it("rejects missing verses, stage directions and mismatched speech", () => {
-    const good = {format:"evening_verse",verseText:"Jesus wept.",verseReference:"John 11:35",
+    const good = {format:"evening_verse",hook:"Why did Jesus weep?",verseText:"Jesus wept.",verseReference:"John 11:35",
       explanationText:"God cares.",prayerText:"Amen.",searchTerms:terms};
     expect(()=>run({...good,verseText:""})).toThrow(/verseText/);
     expect(()=>run({...good,verseText:"[whispers] Jesus wept."})).toThrow(/audio directions/);
@@ -63,7 +64,7 @@ describe("n8n expressive narration adapter", () => {
       narrationValidation:{readyToPublish:true},renderConfig:{speechSpeed:1.2,narrationProfile:{intensity:100}},
     });
     expect(result.narrationValidation.readyToPublish).toBe(false);
-    expect(result.renderPayload.config.speechSpeed).toBe(0.9);
+    expect(result.renderPayload.config.speechSpeed).toBe(0.85);
     expect(result.renderPayload.config.narrationProfile.intensity).toBe(75);
   });
 });
