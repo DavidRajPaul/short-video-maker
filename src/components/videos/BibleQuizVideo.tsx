@@ -58,6 +58,19 @@ const ChristmasQuizBackground: React.FC<{t: number}> = ({ t }) => (
   </AbsoluteFill>
 );
 
+// Original vector scenery: no external image requests and no answer-specific portraits.
+function QuizContextArt({question,t}:{question:string;t:number}) {
+ const q=question.toLowerCase();
+ // Only illustrate contextual scenery, never a name, number, location choice or correct option.
+ const theme=/ark|boat|fish|sea|river|water/.test(q)?"water":/tree|garden|field|shepherd|stone/.test(q)?"land":/king|pharaoh|palace|dream/.test(q)?"palace":null;
+ if(!theme)return null;
+ return <svg aria-hidden="true" viewBox="0 0 560 130" style={{width:"100%",height:125,marginTop:12,flexShrink:0,overflow:"hidden",borderRadius:22}}>
+ <rect width="560" height="130" rx="20" fill={theme==="water"?"#154b69":theme==="land"?"#315b50":"#503b55"}/>
+ <circle cx="450" cy="29" r="20" fill="#ffe3a0" opacity=".85"/>
+ {theme==="water"?[0,1,2].map(i=><path key={i} d={`M-40 ${65+i*22} Q35 ${48+i*22} 110 ${65+i*22} T260 ${65+i*22} T410 ${65+i*22} T560 ${65+i*22} T710 ${65+i*22}`} transform={`translate(${Math.sin(t*1.5+i)*15} 0)`} stroke={["#82c9d7","#5a9eaf","#29788c"][i]} strokeWidth="12" fill="none"/>):theme==="land"?<><path d="M0 100 L130 30 275 105 395 40 560 100 V130 H0Z" fill="#709273"/><path d="M0 110 Q140 70 280 110 T560 108 V130 H0Z" fill="#b6a66b"/></>:<>{[80,210,340,470].map(x=><g key={x}><rect x={x} y="16" width="22" height="98" rx="5" fill="#d2aa7c"/><rect x={x-10} y="14" width="42" height="10" rx="3" fill="#e7c69a"/></g>)}<path d="M0 112 H560 V130 H0Z" fill="#c09a73"/></>}
+ </svg>
+}
+
 /**
  * Dedicated Bible-quiz presentation. Unlike the devotional renderer, no timed
  * Whisper captions are drawn. The full question and all three choices remain
@@ -110,12 +123,13 @@ export const BibleQuizVideo: React.FC<z.infer<typeof shortVideoSchema>> = ({ sce
         <span style={{background:"#163e69",color:"#fff",padding:"19px 58px",borderRadius:70,fontSize:39,fontWeight:900,letterSpacing:3,boxShadow:"0 10px 26px #1a517d60"}}>GRACE IN A MINUTE</span>
       </div>
       <div style={{position:"absolute",left:64,right:64,top:445,bottom:340,background:"#103757F5",border:"7px solid #ffd26b",borderRadius:48,padding:"45px 46px",color:"#fff",boxShadow:"0 25px 80px #032b518a",display:"flex",flexDirection:"column",justifyContent:"center",opacity:1}}>
-          <div style={{fontSize:44,color:"#ffe17a",fontWeight:950,textAlign:"center",letterSpacing:2}}>BIBLE TRICK QUESTION</div>
-          <div style={{fontSize:questionFont,fontWeight:900,textAlign:"center",lineHeight:1.15,margin:"42px 0 36px",overflowWrap:"break-word"}}>{quiz.question}</div>
+          <div style={{fontSize:44,color:"#ffe17a",fontWeight:950,textAlign:"center",letterSpacing:2}}>BIBLE BRAIN TEASER</div>
+          <QuizContextArt question={quiz.question} t={t}/>
+          <div style={{fontSize:questionFont,fontWeight:900,textAlign:"center",lineHeight:1.15,margin:"26px 0 28px",overflowWrap:"break-word"}}>{quiz.question}</div>
           <div style={{display:"flex",flexDirection:"column",gap:22}}>
-            {quiz.choices.map((choice,i)=><div key={i} style={{background:["#fff6d7","#eef7ff","#faeeff"][i],color:"#12385c",minHeight:115,display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",borderRadius:28,padding:"13px 28px",fontSize:optionFont,fontWeight:900,boxShadow:"0 7px 0 #092842",overflowWrap:"anywhere"}}>{String.fromCharCode(65+i)}. {choice}</div>)}
+            {quiz.choices.map((choice,i)=><div key={i} style={{background:["#fff6d7","#eef7ff","#faeeff"][i],color:"#12385c",minHeight:100,display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",borderRadius:28,padding:"13px 28px",fontSize:optionFont,fontWeight:900,boxShadow:"0 7px 0 #092842",overflowWrap:"anywhere"}}>{String.fromCharCode(65+i)}. {choice}</div>)}
           </div>
-          <div style={{marginTop:48,textAlign:"center",color:"#ffe17a",fontSize:41,fontWeight:800}}>{quiz.cta ?? "Comment A, B or C! 👇"}</div>
+          <div style={{marginTop:34,textAlign:"center",color:"#ffe17a",fontSize:41,fontWeight:800}}>{quiz.cta ?? "Comment A, B or C! 👇"}</div>
           <div style={{marginTop:22,textAlign:"center",fontSize:30,color:"#e6edf5"}}>Answer in the description</div>
         </div>
       <div style={{position:"absolute",left:65,right:65,bottom:170,display:"flex",justifyContent:"space-between",alignItems:"center",color:"#fff",fontWeight:900,fontSize:30,textShadow:"0 3px 9px #12385c"}}>
