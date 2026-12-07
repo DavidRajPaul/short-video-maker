@@ -1,0 +1,34 @@
+name: Grace editorial preflight (read only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'integrations/n8n/**'
+      - '.github/workflows/grace-editorial-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  editorial:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'growth/devotional-editorial-december-2026'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test integrations/n8n/editorial-quality-gate.test.mjs
+      - name: Read live workflow structure without credentials or raw prompts
+        run: |
+          node --input-type=module <<'JS'
+          const key=process.env.N8N_API_KEY;
+          if(!key)throw Error('n8n key unavailable');
+          for(const [label,id] of [['daily','TCMiKoaj2xkNvK1L'],['quiz','nB10Ub0ZIxCe5gHI'],['countdown','lw6IvbrIW71nU1nO'],['publisher','UyXSFUjWdkjuqK1p']]){
+            const r=await fetch('https://meetdavidraj7.n8n-wsk.com/api/v1/workflows/'+id,{headers:{'X-N8N-API-KEY':key},signal:AbortSignal.timeout(20000)});
+            if(!r.ok)throw Error(label+' HTTP '+r.status);
+            const w=await r.json();
+            console.log(JSON.stringify({label,active:w.active,activeVersionId:!!w.activeVersionId,nodeCount:w.nodes.length,timezone:w.settings?.timezone,nodes:w.nodes.map(n=>({name:n.name,type:n.type,keys:Object.keys(n.parameters??{})}))}));
+          }
+          JS
