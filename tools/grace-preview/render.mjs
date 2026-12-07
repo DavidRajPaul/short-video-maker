@@ -39,7 +39,7 @@ for(const input of inputs){
   await fetchClip(id,raw);
   execFileSync("ffmpeg",["-y","-v","error","-stream_loop","-1","-i",raw,"-t",String(seg.seconds+.2),"-vf","scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1","-an","-c:v","libx264","-preset","fast","-pix_fmt","yuv420p",resolve(dir,video)]);
   seg.video=video;
-  if(i===0)execFileSync("ffmpeg",["-y","-v","error","-ss",".6","-i",resolve(dir,video),"-frames:v","1",resolve(dir,input.cover)]);
+  if(i===0)execFileSync("ffmpeg",["-y","-v","error","-ss","0.6","-i",resolve(dir,video),"-frames:v","1",resolve(dir,input.cover)]);
  }
 }
 await writeFile("grace-preview-output/ASSETS.txt","Pexels stock IDs: "+JSON.stringify(stockIds)+"\nQuiz: Luxor-Tempel.jpg, Ägypten Kulturreisen, CC0, https://commons.wikimedia.org/wiki/File:Luxor-Tempel.jpg\nPreview uses actual portrait renderer; captions estimated from narration segments; production Whisper captions and music mixing not verified.\n");
