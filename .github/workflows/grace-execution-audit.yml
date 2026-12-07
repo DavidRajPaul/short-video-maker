@@ -1,0 +1,98 @@
+name: Grace read-only execution audit
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/grace-execution-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'reliability/audit-dec-03')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit recent execution states (no writes)
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const key=process.env.N8N_API_KEY;
+          if(!key) throw Error('N8N_API_KEY is unavailable');
+          const root='https://meetdavidraj7.n8n-wsk.com/api/v1/';
+          async function get(path) {
+            const r=await fetch(root+path,{headers:{'X-N8N-API-KEY':key},signal:AbortSignal.timeout(20000)});
+            if(!r.ok) throw Error('n8n read HTTP '+r.status);
+            return r.json();
+          }
+          const workflows=[['daily','TCMiKoaj2xkNvK1L'],['quiz','nB10Ub0ZIxCe5gHI'],['countdown','lw6IvbrIW71nU1nO'],['publisher','UyXSFUjWdkjuqK1p']];
+          const classify=x=>{
+            const s=String(x??'');
+            if(/quota|rate.limit|429/i.test(s))return 'quota/rate-limit';
+            if(/oauth|credential|unauthori[sz]ed|401|403|token expired/i.test(s))return 'authorization';
+            if(/timeout|timed out|ETIMEDOUT|ECONNRESET/i.test(s))return 'timeout/network';
+            if(/whisper|caption|audio segment/i.test(s))return 'caption/audio';
+            if(/render|ffmpeg|mp4|video buffer/i.test(s))return 'render/media';
+            if(/gemini|groq|openrouter|model|script/i.test(s))return 'generation';
+            if(/invalid|validation|undefined|referenceerror/i.test(s))return 'validation/code';
+            return 'unclassified';
+          };
+          const safeNode=n=>{
+            const s=String(n??'');
+            return /^[A-Za-z0-9_ .()&:—-]{1,120}$/.test(s)?s:'unavailable';
+          };
+          for(const [label,id] of workflows){
+            try{
+              const w=await get('workflows/'+id);
+              console.log(JSON.stringify({workflow:label,active:w.active,timezone:w.settings?.timezone??null,nodeCount:w.nodes?.length??null}));
+              const v=await get('executions?workflowId='+id+'&limit=25&includeData=false');
+              for(const e of (v.data??[]).filter(e=>String(e.startedAt??'')>='2026-12-01T18:30:00').slice(0,15)){
+                const summary={workflow:label,id:String(e.id),status:e.status,startedAt:e.startedAt,stoppedAt:e.stoppedAt,mode:e.mode};
+                if(['error','failed','crashed'].includes(e.status)){
+                  try{
+                    const d=await get('executions/'+encodeURIComponent(e.id)+'?includeData=true');
+                    const rd=d.data?.resultData??{};
+                    const err=rd.error??{};
+                    summary.lastNode=safeNode(rd.lastNodeExecuted??err.node?.name);
+                    summary.category=classify(err.message+' '+err.description+' '+err.name);
+                    const raw=[err.message,err.description,err.name,err.cause?.message,err.httpCode].map(x=>String(x??'')).join(' ');
+                    const signatures=[
+                      ['invalid_grant',/invalid_grant/i],
+                      ['refresh token expired/revoked',/refresh token.{0,120}(expired|revoked|invalid)|expired or revoked/i],
+                      ['OAuth authorization rejected',/authorization grant.{0,150}(invalid|expired|revoked)|oauth|unauthorized/i],
+                      ['HTTP 401',/\b401\b/],
+                      ['HTTP 403',/\b403\b/],
+                      ['quota exceeded',/quotaExceeded|quota exceeded/i],
+                      ['unsupported content type',/unsupported.{0,40}content.type|invalid content.type/i],
+                      ['missing publisher input',/missing.{0,60}publisher.input|publisher.input.{0,60}required/i],
+                      ['missing public MP4 URL',/missing.{0,40}(public )?mp4 url/i],
+                      ['missing title',/missing.{0,20}title|title.{0,40}required/i],
+                      ['missing description',/missing.{0,20}description|description.{0,40}required/i],
+                      ['missing video URL',/missing.{0,20}video.url|video.url.{0,40}required/i],
+                      ['invalid publishing mode',/invalid.{0,30}mode|unsupported.{0,30}mode/i],
+                      ['missing contentId',/missing.{0,20}content.?id|content.?id.{0,30}required/i],
+                      ['invalid render buffer',/invalid.{0,30}(mp4|buffer)|partial request length/i],
+                      ['URL is not defined',/URL is not defined/],
+                      ['script validation',/script.{0,30}validation|invalid script/i],
+                      ['missing render URL',/missing.{0,40}render.url/i]
+                    ];
+                    summary.signatures=signatures.filter(([_,re])=>re.test(raw)).map(([name])=>name);
+                    const last=w.nodes?.find(n=>n.name===rd.lastNodeExecuted);
+                    summary.nodeType=safeNode(last?.type);
+                    const run=rd.runData??{};
+                    summary.executed=Object.entries(run).map(([name,entries])=>({node:safeNode(name),status:Array.isArray(entries)&&entries.some(e=>e.error)?'error':'ran'})).slice(-22);
+                    if(last){
+                      const next=w.connections?.[last.name]?.main??[];
+                      summary.directSuccessors=next.flat().map(n=>safeNode(n.node));
+                    }
+                  }catch(e){summary.detail='unavailable';}
+                }
+                console.log(JSON.stringify(summary));
+              }
+            }catch(e){console.log(JSON.stringify({workflow:label,access:'failed',reason:/n8n read HTTP \d+/.test(String(e.message))?e.message:'network or response error'}));}
+          }
+          JS
