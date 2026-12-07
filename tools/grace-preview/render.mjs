@@ -1,7 +1,7 @@
 import {mkdir,writeFile} from "node:fs/promises";
 import {resolve} from "node:path";
 import {execFileSync} from "node:child_process";
-import {KokoroTTS} from "kokoro-js";
+import {existsSync} from "node:fs";
 import {bundle} from "@remotion/bundler";
 import {selectComposition,renderMedia,renderStill} from "@remotion/renderer";
 const dir=resolve("public/grace-preview"); await mkdir(dir,{recursive:true}); await mkdir("grace-preview-output",{recursive:true});
@@ -14,9 +14,16 @@ const samples=[
 const svg=(kind)=>{const morning=kind==="morning",facts=kind==="facts";return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#142a3e"/><stop offset="1" stop-color="'+(morning?'#e3b488':'#427b83')+'"/></linearGradient></defs><rect width="1080" height="1920" fill="url(#s)"/><circle cx="770" cy="495" r="160" fill="#f7dca9" opacity=".85"/><path d="M0 940 L260 540 550 860 820 560 1080 900 V1920 H0Z" fill="#284e58"/><path d="M0 1100 Q250 800 580 1050 T1080 1000 V1920 H0Z" fill="#142f3b"/>'+(morning?'<path d="M0 1920 L440 1010 625 1010 1080 1920" fill="#c2a181"/><g fill="#172d36" transform="translate(520 1050)"><circle cy="-110" r="37"/><path d="M-44 -60 Q0 -90 44 -60 L65 155 H-65Z"/><path d="M-23 140 L-50 265 M23 140 L52 265" stroke="#172d36" stroke-width="28"/></g>':'<path d="M0 940 Q270 900 540 940 T1080 940 V1920 H0Z" fill="#286676"/><path d="M0 1100 Q250 1020 540 1100 T1080 1100 M0 1260 Q250 1190 540 1260 T1080 1260" fill="none" stroke="#91c5c7" stroke-width="12"/>'+(facts?'<g transform="translate(540 1000) rotate(-18)"><path d="M-165 -95 Q-5 -140 135 -85 L150 95 Q0 125 -165 70Z" fill="#b5c2c9" stroke="#e1e7ec" stroke-width="8"/><rect x="-25" y="-75" width="65" height="150" rx="10" fill="#405361"/></g>':'<g transform="translate(540 970)"><path d="M-280 0 Q0 130 280 0 L220 110 H-220Z" fill="#784d31" stroke="#c0a27c" stroke-width="8"/><path d="M0 -340 V20" stroke="#d5bd99" stroke-width="15"/><path d="M10 -310 L220 -45 H10Z" fill="#ddd2b7"/></g>'))+'</svg>'};
 for(const s of samples)await writeFile(resolve(dir,s.kind+".svg"),svg(s.kind));
 execFileSync("ffmpeg",["-y","-v","error","-f","lavfi","-i","anullsrc=r=24000:cl=mono","-t","1",resolve(dir,"silence.wav")]);
-const tts=await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX",{dtype:"q8",device:"cpu"});
+// Separate the WASM phonemizer from the ESM rendering process. Never block visual QA on TTS.
 const inputs=[];
-for(const s of samples){const segments=[];for(let i=0;i<s.texts.length;i++){const text=s.texts[i],file=s.kind+"-"+i+".wav";const audio=await tts.generate(text,{voice:s.voice,speed:.9});await writeFile(resolve(dir,file),Buffer.from(audio.toWav()));const seconds=Number(execFileSync("ffprobe",["-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",resolve(dir,file)],{encoding:"utf8"}));if(!Number.isFinite(seconds)||seconds<=0)throw Error("invalid narration");segments.push({text,file,seconds});}inputs.push({kind:s.kind,title:s.title,subtitle:s.subtitle,segments,cover:s.kind+".svg"});}
+const voiceWorker=resolve(dir,"voice.cjs");
+await writeFile(voiceWorker,`const fs=require("node:fs");(async()=>{const {KokoroTTS}=require("kokoro-js");const tts=await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX",{dtype:"q8",device:"cpu"});for(const s of JSON.parse(fs.readFileSync(process.argv[2],"utf8"))){const a=await tts.generate(s.text,{voice:s.voice,speed:.9});fs.writeFileSync(s.path,Buffer.from(a.toWav()));}})().catch(e=>{console.error(String(e));process.exit(1)});`);
+const tasks=samples.flatMap(s=>s.texts.map((text,i)=>({text,voice:s.voice,path:resolve(dir,s.kind+"-"+i+".wav")})));
+await writeFile(resolve(dir,"voice-tasks.json"),JSON.stringify(tasks));
+let voiceMode="kokoro";
+try{execFileSync(process.execPath,[voiceWorker,resolve(dir,"voice-tasks.json")],{timeout:180000,stdio:"pipe",maxBuffer:16*1024*1024});}catch(e){console.warn("Kokoro preview unavailable; producing explicitly silent layout previews.",e.status??e.code);voiceMode="silent-layout-only";}
+for(const s of samples){const segments=[];for(let i=0;i<s.texts.length;i++){const text=s.texts[i],file=s.kind+"-"+i+".wav",dest=resolve(dir,file);if(voiceMode!=="kokoro"||!existsSync(dest)){const seconds=Math.max(2,text.split(/\s+/).length/2.4);execFileSync("ffmpeg",["-y","-v","error","-f","lavfi","-i","anullsrc=r=24000:cl=mono","-t",String(seconds),dest]);}const seconds=Number(execFileSync("ffprobe",["-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",dest],{encoding:"utf8"}));if(!Number.isFinite(seconds)||seconds<=0)throw Error("invalid audio duration");segments.push({text,file,seconds});}inputs.push({kind:s.kind,title:s.title,subtitle:s.subtitle,segments,cover:s.kind+".svg"});}
+await writeFile("grace-preview-output/VOICE_STATUS.txt",voiceMode+"\nSilent layout previews do not satisfy narration approval.\n");
 const serveUrl=await bundle({entryPoint:resolve("tools/grace-preview/PreviewRoot.tsx"),publicDir:resolve("public")});
 for(const inputProps of inputs){const composition=await selectComposition({serveUrl,id:"GracePilot",inputProps});await renderStill({serveUrl,composition,inputProps,frame:0,output:resolve("grace-preview-output",inputProps.kind+"-cover.png")});await renderMedia({serveUrl,composition,inputProps,codec:"h264",scale:.5,concurrency:2,outputLocation:resolve("grace-preview-output",inputProps.kind+".mp4")});}
 await writeFile("grace-preview-output/scripts.json",JSON.stringify(inputs,null,2));
