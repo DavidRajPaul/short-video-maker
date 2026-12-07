@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
 import type { z } from "zod";
 import type { shortVideoSchema } from "../utils";
 import { calculateVolume } from "../utils";
@@ -61,18 +61,15 @@ const ChristmasQuizBackground: React.FC<{t: number}> = ({ t }) => (
 /**
  * Dedicated Bible-quiz presentation. Unlike the devotional renderer, no timed
  * Whisper captions are drawn. The full question and all three choices remain
- * visible together from the end of the hook until the very last frame.
+ * visible together from the first frame until the very last frame.
  * Pure frame-driven animation makes visual output deterministic and asset-free.
  */
 export const BibleQuizVideo: React.FC<z.infer<typeof shortVideoSchema>> = ({ scenes, music, config }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const quiz = config.quizCard!;
-  const introFrames = Math.max(1, Math.round((scenes[0]?.audio.duration ?? 2) * fps));
-  const showQuestion = frame >= introFrames;
   const [volume, muted] = calculateVolume(config.musicVolume);
   const t = frame / fps;
-  const easeIn = interpolate(frame, [introFrames, introFrames + Math.round(fps * .4)], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const questionFont = quiz.question.length > 94 ? 50 : quiz.question.length > 66 ? 58 : 68;
   const optionFont = Math.min(62, quiz.choices.some(o=>o.length>19) ? 47 : 59);
   const bar = Math.min(1, frame / Math.max(1, durationInFrames - 1)) * 100;
@@ -112,14 +109,7 @@ export const BibleQuizVideo: React.FC<z.infer<typeof shortVideoSchema>> = ({ sce
       <div style={{position:"absolute",left:0,right:0,top:180,height:88,display:"flex",alignItems:"center",justifyContent:"center"}}>
         <span style={{background:"#163e69",color:"#fff",padding:"19px 58px",borderRadius:70,fontSize:39,fontWeight:900,letterSpacing:3,boxShadow:"0 10px 26px #1a517d60"}}>GRACE IN A MINUTE</span>
       </div>
-      {!showQuestion ? (
-        <div style={{position:"absolute",left:75,right:75,top:600,background:"#12385cF2",border:"7px solid #f9ce69",borderRadius:52,padding:"80px 48px",color:"#fff",textAlign:"center",boxShadow:"0 24px 70px #12385c66",transform:`scale(${1+Math.sin(t*3)*.025})`}}>
-          <div style={{fontSize:75,fontWeight:950,color:"#ffe483",lineHeight:1.12}}>BIBLE BRAIN TEASER!</div>
-          <div style={{marginTop:48,fontSize:53,fontWeight:700,lineHeight:1.22}}>{quiz.hook ?? "A little Bible trick question!"}</div>
-          <div style={{marginTop:35,fontSize:86,color:"#ffe483",fontWeight:900}}>?</div>
-        </div>
-      ) : (
-        <div style={{position:"absolute",left:64,right:64,top:445,bottom:340,background:"#103757F5",border:"7px solid #ffd26b",borderRadius:48,padding:"45px 46px",color:"#fff",boxShadow:"0 25px 80px #032b518a",display:"flex",flexDirection:"column",justifyContent:"center",opacity:easeIn,transform:`translateY(${(1-easeIn)*25}px)`}}>
+      <div style={{position:"absolute",left:64,right:64,top:445,bottom:340,background:"#103757F5",border:"7px solid #ffd26b",borderRadius:48,padding:"45px 46px",color:"#fff",boxShadow:"0 25px 80px #032b518a",display:"flex",flexDirection:"column",justifyContent:"center",opacity:1}}>
           <div style={{fontSize:44,color:"#ffe17a",fontWeight:950,textAlign:"center",letterSpacing:2}}>BIBLE TRICK QUESTION</div>
           <div style={{fontSize:questionFont,fontWeight:900,textAlign:"center",lineHeight:1.15,margin:"42px 0 36px",overflowWrap:"break-word"}}>{quiz.question}</div>
           <div style={{display:"flex",flexDirection:"column",gap:22}}>
@@ -128,7 +118,6 @@ export const BibleQuizVideo: React.FC<z.infer<typeof shortVideoSchema>> = ({ sce
           <div style={{marginTop:48,textAlign:"center",color:"#ffe17a",fontSize:41,fontWeight:800}}>{quiz.cta ?? "Comment A, B or C! 👇"}</div>
           <div style={{marginTop:22,textAlign:"center",fontSize:30,color:"#e6edf5"}}>Answer in the description</div>
         </div>
-      )}
       <div style={{position:"absolute",left:65,right:65,bottom:170,display:"flex",justifyContent:"space-between",alignItems:"center",color:"#fff",fontWeight:900,fontSize:30,textShadow:"0 3px 9px #12385c"}}>
         <span>FUN BIBLE QUIZ</span><span>YOUR TURN!</span>
       </div>
