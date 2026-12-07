@@ -47,60 +47,81 @@ function prepare(w,label){
  return {label,changed,active:w.active,nodeCount:w.nodes.length,graphUnchanged:true,previewOnly:true,candidateDigest:createHash("sha256").update(JSON.stringify(w.nodes)).digest("hex")};
 }
 
-const expected={daily:"cd5389c1481c9e8e9db08f3a051721c06f93229d68c2a1613169c109d42ad64a",evening:"0908b90cb2548b0591d2fe3949fb9c46635f44f306b92d749df9922952b7b7df"};
-const digest=w=>createHash("sha256").update(JSON.stringify(w.nodes)).digest("hex");
+// Publish a separately reviewed active graph, preserving unrelated draft edits.
+const expected={
+ daily:{draft:"74db00b0-b3f1-4247-b86e-698628ba9bb7",active:"54980a60-fd14-4b5a-ac4a-47c60e6eab93",candidate:"cd5389c1481c9e8e9db08f3a051721c06f93229d68c2a1613169c109d42ad64a"},
+ evening:{draft:"ca19a2c7-67ed-4c1f-bb6f-d005b33d8d86",active:"ca19a2c7-67ed-4c1f-bb6f-d005b33d8d86",candidate:"0908b90cb2548b0591d2fe3949fb9c46635f44f306b92d749df9922952b7b7df"}
+};
+const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+const hash=x=>createHash("sha256").update(JSON.stringify(canon(x))??"undefined").digest("hex");
+const graph=w=>({nodes:w.nodes,connections:w.connections});
+const equal=(a,b)=>hash(a)===hash(b);
 const body=w=>({name:w.name,nodes:w.nodes,connections:w.connections,settings:w.settings});
-const sameGraph=(a,b)=>JSON.stringify(a.connections)===JSON.stringify(b.connections)&&JSON.stringify(a.settings)===JSON.stringify(b.settings)&&a.nodes.length===b.nodes.length;
 const put=async(id,w)=>api(id+"?publishIfActive=false","PUT",body(w));
-const publish=async id=>api(id+"/publish","POST");
+const publish=async(id,versionId)=>api(id+"/publish","POST",{versionId});
 async function api(path,method,payload){
  const r=await fetch(root+path,{method,headers:{"X-N8N-API-KEY":key,"Content-Type":"application/json"},...(payload?{body:JSON.stringify(payload)}:{}),signal:AbortSignal.timeout(30000)});
  if(!r.ok)throw Error(method+" n8n HTTP "+r.status);return r.json();
 }
+const activeGraph=w=>{if(!w.activeVersion?.nodes||w.activeVersion.versionId!==w.activeVersionId)throw Error("Published graph cannot be proven");return graph(w.activeVersion);};
 const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-if(day!=="2026-12-07")throw Error("One-time rollout authorization expired");
-if(process.env.GRACE_APPLY!=="approved-2026-12-07")throw Error("Release is not explicitly enabled");
+if(day!=="2026-12-07"||process.env.GRACE_APPLY!=="approved-2026-12-07")throw Error("One-time release not authorized now");
 const entries=[];
 for(const [label,id] of Object.entries(ids)){
- const original=await get(id);
- if(!original.active||!original.activeVersionId||!original.versionId||original.versionId!==original.activeVersionId)throw Error(label+" has unverified draft/published version alignment; no changes");
- const candidate=structuredClone(original);
- const result=prepare(candidate,label);
- if(result.candidateDigest!==expected[label])throw Error(label+" changed since reviewed preflight; refusing release");
- entries.push({label,id,original,candidate});
+ const original=await get(id),e=expected[label];
+ if(!original.active||original.activeVersionId!==e.active||original.versionId!==e.draft)throw Error(label+" version drift");
+ const published=activeGraph(original);
+ const draftCandidate=structuredClone(original),draftResult=prepare(draftCandidate,label);
+ if(draftResult.candidateDigest!==e.candidate)throw Error(label+" reviewed draft digest changed");
+ const liveCandidate={...structuredClone(original),nodes:structuredClone(published.nodes),connections:structuredClone(published.connections)};
+ const liveResult=prepare(liveCandidate,label);
+ if(!equal(draftResult.changed,liveResult.changed))throw Error(label+" editorial scope differs");
+ for(const name of liveResult.changed){
+  if(node(liveCandidate,name).parameters.jsCode!==node(draftCandidate,name).parameters.jsCode)throw Error(label+" published editorial node differs: "+name);
+ }
+ const separated=e.active!==e.draft;
+ if(separated&&label!=="daily")throw Error("Unexpected unpublished edits");
+ entries.push({label,id,original,published,draftCandidate,liveCandidate,separated});
+ console.log(JSON.stringify({label,preflight:true,changed:liveResult.changed,preserveUnpublishedDraft:separated}));
 }
-for(const e of entries){const current=await get(e.id);if(current.versionId!==e.original.versionId||digest(current)!==digest(e.original))throw Error("Concurrent workflow edit");}
+for(const e of entries){const w=await get(e.id);if(w.versionId!==e.original.versionId||w.activeVersionId!==e.original.activeVersionId||!equal(graph(w),graph(e.original))||!equal(activeGraph(w),e.published))throw Error("Concurrent workflow edit");}
 const touched=[];
 try{
- // Stage both before activating either. Existing active versions stay live.
  for(const e of entries){
   touched.push(e);
-  await put(e.id,e.candidate);
-  const staged=await get(e.id);
-  if(staged.activeVersionId!==e.original.activeVersionId||digest(staged)!==expected[e.label]||!sameGraph(staged,e.original))throw Error(e.label+" staged verification failed");
-  e.stagedVersion=staged.versionId;
+  await put(e.id,e.liveCandidate);
+  const w=await get(e.id);
+  if(!w.versionId||w.activeVersionId!==e.original.activeVersionId||!equal(activeGraph(w),e.published)||!equal(graph(w),graph(e.liveCandidate))||!equal(w.settings,e.original.settings))throw Error(e.label+" stage verification failed");
+  e.liveVersion=w.versionId;
  }
  for(const e of [...entries].reverse()){
-  const staged=await get(e.id);
-  if(staged.versionId!==e.stagedVersion||staged.activeVersionId!==e.original.activeVersionId)throw Error("Concurrent change before publish");
-  await publish(e.id);
+  const w=await get(e.id);
+  if(w.versionId!==e.liveVersion||w.activeVersionId!==e.original.activeVersionId||!equal(graph(w),graph(e.liveCandidate)))throw Error("Concurrent edit before publish");
+  await publish(e.id,e.liveVersion);
   const live=await get(e.id);
-  if(!live.active||!live.activeVersionId||live.activeVersionId!==live.versionId||digest(live)!==expected[e.label]||!sameGraph(live,e.original))throw Error(e.label+" published verification failed");
-  console.log(JSON.stringify({label:e.label,published:true,active:true,nodeCount:live.nodes.length,versionId:live.activeVersionId}));
+  if(!live.active||live.activeVersionId!==e.liveVersion||!equal(activeGraph(live),graph(e.liveCandidate))||!equal(live.settings,e.original.settings))throw Error(e.label+" publish readback failed");
+  console.log(JSON.stringify({label:e.label,published:true,versionId:e.liveVersion}));
+ }
+ for(const e of entries.filter(e=>e.separated)){
+  const w=await get(e.id);
+  if(w.versionId!==e.liveVersion||w.activeVersionId!==e.liveVersion)throw Error("Concurrent edit before preserving draft");
+  await put(e.id,e.draftCandidate);
+  const d=await get(e.id);
+  if(!d.active||d.activeVersionId!==e.liveVersion||!equal(activeGraph(d),graph(e.liveCandidate))||!equal(graph(d),graph(e.draftCandidate))||!equal(d.settings,e.original.settings))throw Error(e.label+" pending draft preservation failed");
+  console.log(JSON.stringify({label:e.label,unrelatedDraftEditsPreserved:true,activeVersionId:d.activeVersionId,draftVersionId:d.versionId}));
  }
 }catch(err){
- console.error("Release failed; attempting guarded restoration: "+String(err.message));
+ console.error("Release failed; attempting guarded original-version restoration: "+String(err.message));
  for(const e of [...touched].reverse()){
   try{
-   const current=await get(e.id);
-   if(digest(current)===digest(e.original)&&current.activeVersionId===e.original.activeVersionId)continue;
-   if(digest(current)!==expected[e.label])throw Error("Unrecognized concurrent change; refusing overwrite");
-   await put(e.id,e.original);
-   const restored=await get(e.id);
-   if(digest(restored)!==digest(e.original))throw Error("Backup readback mismatch");
-   await publish(e.id);
-   const live=await get(e.id);
-   if(!live.active||digest(live)!==digest(e.original)||live.activeVersionId!==live.versionId)throw Error("Rollback verification failed");
+   const w=await get(e.id);
+   if(![e.original.activeVersionId,e.liveVersion].includes(w.activeVersionId)||![graph(e.original),graph(e.liveCandidate),graph(e.draftCandidate)].some(g=>equal(graph(w),g)))throw Error("Unrecognized concurrent state; refusing overwrite");
+   if(w.activeVersionId!==e.original.activeVersionId)await publish(e.id,e.original.activeVersionId);
+   const a=await get(e.id);
+   if(!equal(activeGraph(a),e.published))throw Error("Original published graph not restored");
+   if(!equal(graph(a),graph(e.original)))await put(e.id,e.original);
+   const d=await get(e.id);
+   if(d.activeVersionId!==e.original.activeVersionId||!equal(activeGraph(d),e.published)||!equal(graph(d),graph(e.original)))throw Error("Original draft restoration failed");
    console.log(JSON.stringify({label:e.label,restored:true}));
   }catch(e2){console.error(e.label+" restoration requires inspection: "+String(e2.message));}
  }
