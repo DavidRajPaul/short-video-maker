@@ -173,7 +173,7 @@ export const PortraitVideo: React.FC<z.infer<typeof shortVideoSchema>> = ({
           </Sequence>
         );
       })}
-      {config.cover && frame < Math.round(fps * 1.35) && <GraceCover {...config.cover} />}
+      {config.cover && frame < Math.max(1, Math.round(fps * 0.65)) && <GraceCover {...config.cover} />}
       <ClosingBeat
         title={config.cover?.title}
         subtitle={config.cover?.subtitle}
