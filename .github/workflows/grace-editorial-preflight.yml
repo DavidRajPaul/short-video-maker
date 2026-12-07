@@ -20,6 +20,8 @@ jobs:
         with:
           node-version: '22'
       - run: node --test integrations/n8n/editorial-quality-gate.test.mjs
+      - name: Prepare and test candidate against current live code (no writes)
+        run: node integrations/n8n/prepare-live-editorial-dry-run.mjs
       - name: Read live workflow structure without credentials or raw prompts
         run: |
           node --input-type=module <<'JS'
