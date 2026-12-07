@@ -30,6 +30,7 @@ export const shortVideoSchema = z.object({
       choices: z.tuple([z.string(), z.string(), z.string()]),
       hook: z.string().optional(),
       cta: z.string().optional(),
+      image: z.string().optional(),
     }).optional(),
     musicVolume: z.nativeEnum(MusicVolumeEnum).optional(),
   }),
