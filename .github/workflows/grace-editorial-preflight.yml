@@ -30,5 +30,20 @@ jobs:
             if(!r.ok)throw Error(label+' HTTP '+r.status);
             const w=await r.json();
             console.log(JSON.stringify({label,active:w.active,activeVersionId:!!w.activeVersionId,nodeCount:w.nodes.length,timezone:w.settings?.timezone,nodes:w.nodes.map(n=>({name:n.name,type:n.type,keys:Object.keys(n.parameters??{})}))}));
+            if(label==='daily'){
+              const relevant=new Set(['Build Gemini Prompt','Parse Script','Build Movie Payload','Map Script to Expressive Adapter','Expressive Narration Adapter','Validate and Apply Narration','Verify Evening KJV Source']);
+              for(const n of w.nodes.filter(n=>relevant.has(n.name))){
+                const code=String(n.parameters?.jsCode??'');
+                // Only emit editorial/render lines; never dump whole workflow, credentials, tokens or arbitrary strings.
+                const lines=code.split('\n').map((s,i)=>({line:i+1,text:s.trim()})).filter(x=>/\b(hook|verseText|verseReference|speechSpeed|coverTitle|coverSubtitle|strictChristianVisuals|searchTerms|format|prayerText|explanationText|sceneSearchTerms|scenes|scriptureFirst|renderPayload|description|hashtags|title)\b/i.test(x.text)&&!/https?:|secret|token|credential|authorization|api.?key|password|bearer/i.test(x.text)).slice(0,100).map(x=>({line:x.line,text:x.text.replace(/[A-Za-z0-9_-]{32,}/g,'[redacted]').slice(0,500)}));
+                console.log(JSON.stringify({node:n.name,lines}));
+              }
+              const child=w.nodes.find(n=>n.name==='Generate Validated Evening Script')?.parameters?.workflowId?.value;
+              if(typeof child==='string'&&/^[A-Za-z0-9_-]{5,40}$/.test(child)){
+                const res=await fetch('https://meetdavidraj7.n8n-wsk.com/api/v1/workflows/'+child,{headers:{'X-N8N-API-KEY':key},signal:AbortSignal.timeout(20000)});
+                if(res.ok){const childW=await res.json();console.log(JSON.stringify({label:'evening-generator',id:child,active:childW.active,activeVersionId:!!childW.activeVersionId,nodes:childW.nodes.map(n=>({name:n.name,type:n.type,keys:Object.keys(n.parameters??{})}))}));}
+              }
+              console.log(JSON.stringify({label:'daily-schedule',rule:w.nodes.find(n=>n.name==='Schedule Trigger')?.parameters?.rule}));
+            }
           }
           JS
