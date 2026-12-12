@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {patchFb} from "./growth-fb.mjs";
+const AF=(async()=>{}).constructor;
+const run=(src,$)=>new AF("$input","$json","$",patchFb(src))({}, {}, $);
+const $v=n=>n==="Edit Fields"?{first:()=>({json:{youtube_video_id:"MLyjPRUtUEU"}})}:{first:()=>({json:{uploadId:"x"}})};
+let r=await run("return [{json:{publishBody:{description:'Hi #prayer'}}}];",$v);
+assert.ok(r[0].json.publishBody.description.endsWith("https://www.youtube.com/shorts/MLyjPRUtUEU"));
+const $c=n=>n==="Edit Fields"?{first:()=>({json:{youtube_video_id:"MLyjPRUtUEU"}})}:{first:()=>({json:{snippet:{channelId:"UCabcdefghijklmnopqrstuv"}}})};
+r=await run("return [{json:{publishBody:JSON.stringify({description:'Hi'})}}];",$c);
+assert.ok(JSON.parse(r[0].json.publishBody).description.includes("sub_confirmation=1"));
+r=await run("return [{json:{publishBody:{description:'x'}}}];",()=>{throw Error("no")});
+assert.equal(r[0].json.publishBody.description,"x");
+r=await run("return [{json:{other:1}}];",$v);assert.deepEqual(r,[{json:{other:1}}]);
+console.log("ok");
