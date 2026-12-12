@@ -1,0 +1,21 @@
+name: Grace morning title trace (read only)
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths: ['.github/workflows/grace-title-trace.yml']
+permissions:
+  contents: read
+jobs:
+  trace:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'grace/variety-2026-12-12' && github.event.before == 'a9a5be7c9a607ea99d613cec4dd7ac6d4c381e27'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node integrations/n8n/morning-title-trace.mjs
