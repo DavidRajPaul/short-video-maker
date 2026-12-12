@@ -1,0 +1,20 @@
+name: Grace growth inspect (read only)
+on:
+  push:
+    branches: [grace/growth-2026-12-12]
+    paths: ['.github/workflows/grace-growth-inspect.yml','integrations/n8n/growth-inspect.mjs']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'DavidRajPaul/short-video-maker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node integrations/n8n/growth-inspect.mjs
