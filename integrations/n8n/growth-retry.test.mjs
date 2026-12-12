@@ -14,6 +14,6 @@ const run=new AF("$runIndex","$",RETRY_CODE);
 assert.deepEqual(await run(0,()=>({all:()=>[{json:{gemini_prompt:"x"}}]})),[{json:{gemini_prompt:"x"}}]);
 await assert.rejects(()=>run(1,()=>({all:()=>[]})),/failed twice/);
 const a=buildAlerts({type:"n8n-nodes-base.gmail",typeVersion:2.1,credentials:{gmailOAuth2:{id:"1",name:"x"}},parameters:{sendTo:"someone@example.com"}});
-assert.equal(a.nodes.length,7);
+assert.equal(a.nodes.length,7);assert.equal(new Set(a.nodes.map(n=>n.id)).size,7);
 assert.throws(()=>buildAlerts({type:"n8n-nodes-base.gmail",credentials:{a:1},parameters:{sendTo:"={{$json.to}}"}}));
 console.log("ok");

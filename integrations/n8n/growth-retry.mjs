@@ -66,7 +66,8 @@ if ($runIndex >= 1) {
 }
 return $('Build Gemini Prompt').all().map(i => ({ json: i.json }));`;
 
-const uid=()=>([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^Math.random()*16>>4).toString(16));
+import {randomUUID} from "node:crypto";
+const uid=()=>randomUUID();
 
 // Build the alerts workflow from the daily SEND EMAIL node (credential and recipient copied, never printed).
 export function buildAlerts(sendNode){
