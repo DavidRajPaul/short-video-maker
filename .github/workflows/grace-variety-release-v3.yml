@@ -1,22 +1,22 @@
-name: Grace morning variety fixes (one time, v2)
+name: Grace morning variety fixes (one time, v3)
 on:
   pull_request:
     types: [synchronize]
     branches: [main]
-    paths: ['.github/workflows/grace-variety-release-v2.yml']
+    paths: ['.github/workflows/grace-variety-release-v3.yml']
 permissions:
   contents: read
 concurrency:
-  group: grace-variety-release-dec-12-v2
+  group: grace-variety-release-dec-12-v3
   cancel-in-progress: false
 jobs:
   release:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'grace/variety-2026-12-12' && github.event.before == '52d5282271de0355e3fd3720ddfb80ea05736bbb'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'grace/variety-2026-12-12' && github.event.before == 'a6199f0dd87bd7cd2265f1fd15dcdcca52d5e6dd'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
-      GRACE_APPLY: approved-2026-12-12-v2
+      GRACE_APPLY: approved-2026-12-12-v3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,5 +26,5 @@ jobs:
       - name: Verify renderer health
         run: |
           curl --fail --silent --show-error --retry 3 --max-time 15 https://short-video-maker-production-4274.up.railway.app/health | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{if(JSON.parse(s).status!=='ok')process.exit(1);console.log('Renderer healthy')})"
-      - name: Publish morning variety v2 on the daily workflow only
-        run: node integrations/n8n/morning-variety-release-v2.mjs
+      - name: Publish morning variety v3 on the daily workflow only
+        run: node integrations/n8n/morning-variety-release-v3.mjs

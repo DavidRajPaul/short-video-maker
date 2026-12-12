@@ -122,3 +122,29 @@ test("v1 nodes unwrap exactly to their original code",()=>{
 test("seed titles cover the published repeats",()=>{
   for(const t of ["Peace in Uncertainty","Courage for Today","Morning Patience Prayer"])assert.ok(SEED_TITLES.includes(t));
 });
+
+const parseOriginal=`return [{json:{short_title:"PRAYER: Peace in Uncertainty",script:"PRAYER: Peace in Uncertainty",youtube_title:"PRAYER: Peace in Uncertainty"}}];`;
+const runParse=(code,{sd={},fmt})=>new AsyncFunction("$input","$json","$getWorkflowStaticData","$",code)({all:()=>[]},{},()=>sd,name=>{if(name!=="Init Config"||!fmt)throw Error("node not run");return {first:()=>({json:{format:fmt}})};});
+
+test("parse: fixes the title at the source using the format from Init Config; later map step keeps it",async()=>{
+  const {patchParse}=v2;
+  const sd={};
+  const out=await runParse(patchParse(parseOriginal),{sd,fmt:"morning_prayer"});
+  assert.equal(out[0].json.short_title,"PRAYER: "+T.title);
+  assert.equal(out[0].json.youtube_title,"PRAYER: "+T.title);
+  assert.equal(out[0].json.script,"PRAYER: Peace in Uncertainty");
+  const m=await run(patchMap(mapOriginal),{sd,items:[{json:{format:"morning_prayer",short_title:out[0].json.short_title}}]});
+  assert.equal(m.out[0].json.short_title,"PRAYER: "+T.title);
+  assert.equal(sd.graceVariety.recent.filter(r=>r.date===today).length,1);
+  assert.equal(sd.graceVariety.diag[today].titleChanged,true);
+});
+
+test("parse: leaves evening, unknown format and items without short_title alone",async()=>{
+  const {patchParse}=v2;
+  let out=await runParse(patchParse(parseOriginal),{fmt:"evening_verse"});
+  assert.equal(out[0].json.short_title,"PRAYER: Peace in Uncertainty");
+  out=await runParse(patchParse(parseOriginal),{});
+  assert.equal(out[0].json.short_title,"PRAYER: Peace in Uncertainty");
+  out=await runParse(patchParse(`return [{json:{title:"Peace in Uncertainty"}}];`),{fmt:"morning_prayer"});
+  assert.deepEqual(out[0].json,{title:"Peace in Uncertainty"});
+});

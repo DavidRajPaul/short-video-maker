@@ -1,18 +1,18 @@
-// One-time, approved release (12 Dec 2026, v2): fixes from review on top of the v1 morning variety wrappers.
-// Each of the three v1 nodes is unwrapped to its exact original code (proven by re-wrapping byte for byte),
-// then wrapped with v2. Graph, settings and every other node stay identical. Prints only status lines and node names.
+// One-time, approved release (12 Dec 2026, v3): title correction moved to Parse Script as well,
+// so YouTube, Facebook and Instagram titles match the thumbnail. Prompt and footage nodes stay byte-identical.
+// Prints only status lines and node names. Guarded readback and rollback.
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import * as v2 from "./morning-variety.mjs";
-import * as v1 from "./morning-variety-v1.mjs";
+import * as v3 from "./morning-variety.mjs";
+import * as v2 from "./morning-variety-v2.mjs";
 
 const root="https://meetdavidraj7.n8n-wsk.com/api/v1/workflows/";
 const id="TCMiKoaj2xkNvK1L";
-const EXPECTED_ACTIVE="0ba98f48-12bf-4ae3-a969-fe8ff40553bc";
+const EXPECTED_ACTIVE="8e1dbe09-3940-45c0-affe-0576fcdffc17";
 const key=process.env.N8N_API_KEY;
 if(!key)throw Error("n8n credential unavailable");
 const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-if(day!=="2026-12-12"||process.env.GRACE_APPLY!=="approved-2026-12-12-v2")throw Error("One-time release not authorized now");
+if(day!=="2026-12-12"||process.env.GRACE_APPLY!=="approved-2026-12-12-v3")throw Error("One-time release not authorized now");
 
 const AsyncFunction=(async()=>{}).constructor;
 const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
@@ -28,45 +28,34 @@ const put=w=>api(id+"?publishIfActive=false","PUT",{name:w.name,nodes:w.nodes,co
 const publish=versionId=>api(id+"/publish","POST",{versionId});
 const activeGraph=w=>{if(!w.activeVersion?.nodes||w.activeVersion.versionId!==w.activeVersionId)throw Error("Published graph cannot be proven");return graph(w.activeVersion);};
 const node=(w,name)=>{const n=w.nodes.find(n=>n.name===name);if(!n||typeof n.parameters?.jsCode!=="string")throw Error("Missing node "+name);return n;};
-const PATCHES=[["Build Gemini Prompt",v1.patchPrompt,v2.patchPrompt,true],["Map Script to Expressive Adapter",v1.patchMap,v2.patchMap,false],["Expressive Narration Adapter",v1.patchAdapter,v2.patchAdapter,false]];
+function unwrap(code,patch,isPrompt){
+  const head="const __gvOut = await (async () => {\n",a=code.indexOf(head),b=code.indexOf("\n})();\n\nconst __GV_THEMES=");
+  if(a<0||b<a)throw Error("Not a wrapped node");
+  let original=code.slice(a+head.length,b);
+  if(isPrompt)original=original.replace(v3.PROMPT_ANCHOR+" "+v3.TOKEN,v3.PROMPT_ANCHOR);
+  if(patch(original)!==code)throw Error("Unwrap did not round-trip");
+  return original;
+}
 
 function prepare(w){
-  const before=structuredClone(w),originals={};
-  for(const [name,p1,p2,isPrompt] of PATCHES){
-    const n=node(w,name);
-    const original=v2.unwrapV1(n.parameters.jsCode,p1,isPrompt);
-    originals[name]=original;
-    const after=p2(original);
-    new AsyncFunction("$input","$json","$","$getWorkflowStaticData",after);
-    n.parameters.jsCode=after;
+  const before=structuredClone(w);
+  // Unchanged nodes: prove the live v2 code equals what v3 would produce.
+  for(const [name,p2,p3,isPrompt] of [["Build Gemini Prompt",v2.patchPrompt,v3.patchPrompt,true],["Expressive Narration Adapter",v2.patchAdapter,v3.patchAdapter,false]]){
+    const code=node(w,name).parameters.jsCode;assert.equal(p3(unwrap(code,p2,isPrompt)),code,name+" would change");
   }
+  const map=node(w,"Map Script to Expressive Adapter");
+  map.parameters.jsCode=v3.patchMap(unwrap(map.parameters.jsCode,v2.patchMap,false));
+  const parse=node(w,"Parse Script");
+  const parseOriginal=parse.parameters.jsCode;
+  if(parseOriginal.includes("grace-variety v"))throw Error("Parse Script already wrapped");
+  parse.parameters.jsCode=v3.patchParse(parseOriginal);
+  for(const n of [map,parse])new AsyncFunction("$input","$json","$","$getWorkflowStaticData",n.parameters.jsCode);
   const changed=w.nodes.filter((n,i)=>JSON.stringify(n)!==JSON.stringify(before.nodes[i])).map(n=>n.name);
-  assert.deepEqual([...changed].sort(),PATCHES.map(p=>p[0]).sort());
+  assert.deepEqual([...changed].sort(),["Map Script to Expressive Adapter","Parse Script"]);
   assert.equal(JSON.stringify(w.connections),JSON.stringify(before.connections));
   assert.equal(JSON.stringify(w.settings),JSON.stringify(before.settings));
   assert.equal(w.nodes.length,before.nodes.length);
-  const prompt=originals["Build Gemini Prompt"],at=prompt.indexOf(v2.PROMPT_ANCHOR);
-  return {changed,originals,anchorInMorningPrompt:at>=0&&/morning/i.test(prompt.slice(Math.max(0,at-2500),at))};
-}
-
-async function smoke(w,originals){
-  const before=originals["Expressive Narration Adapter"],after=node(w,"Expressive Narration Adapter").parameters.jsCode;
-  const morning={format:"morning_prayer",short_title:"Strength for Today",prayerText:"Lord, help us. Amen.",searchTerms:["Christian prayer"],renderConfig:{}};
-  const evening={format:"evening_verse",hook:"Why did Jesus weep?",verseText:"Jesus wept.",verseReference:"John 11:35",explanationText:"Jesus wept with those who mourned.",prayerText:"Father, comfort us. Amen.",searchTerms:["Bible reading"],renderConfig:{}};
-  const runOld=j=>new AsyncFunction("$input",before)({all:()=>[{json:structuredClone(j)}]});
-  const runNew=j=>new AsyncFunction("$input","$json","$","$getWorkflowStaticData",after)({all:()=>[{json:structuredClone(j)}]},j,undefined,()=>({}));
-  const [mo,mn,eo,en]=await Promise.all([runOld(morning),runNew(morning),runOld(evening),runNew(evening)]);
-  const mp=mn[0].json.renderPayload,mpo=mo[0].json.renderPayload;
-  const theme=v2.THEMES[1]; // smoke uses its own date-independent check below
-  assert.equal(mp.config.coverTitle,mpo.config.coverTitle);
-  assert.equal(mp.config.coverTitle,"Strength for Today");
-  assert.equal(mp.config.speechSpeed,mpo.config.speechSpeed);
-  assert.equal(mp.scenes.length,mpo.scenes.length);
-  let themed=0;
-  mp.scenes.forEach((s,i)=>{assert.equal(s.text,mpo.scenes[i].text);if(Array.isArray(s.searchTerms)){assert.ok(s.searchTerms.length<=3);if(v2.THEMES.some(t=>[t,t.off].filter(Boolean).some(v=>v.terms.includes(s.searchTerms[0]))))themed++;}});
-  assert.ok(themed>0&&theme);
-  assert.ok(equal(en[0].json.renderPayload,eo[0].json.renderPayload));
-  return {thumbnailTextFollowsTitle:true,themedScenes:themed};
+  return {changed,parseMentionsShortTitle:parseOriginal.includes("short_title"),parseMentionsFormat:/\bformat\b/.test(parseOriginal)};
 }
 
 const original=await get();
@@ -75,12 +64,9 @@ const published=activeGraph(original);
 const separated=original.versionId!==original.activeVersionId;
 const liveCandidate={...structuredClone(original),nodes:structuredClone(published.nodes),connections:structuredClone(published.connections)};
 const liveResult=prepare(liveCandidate);
-const smokeResult=await smoke(liveCandidate,liveResult.originals);
 let draftCandidate=structuredClone(original),draftPatched=false;
 if(separated){try{prepare(draftCandidate);draftPatched=true;}catch{draftCandidate=structuredClone(original);}}
-const titleReaders=published.nodes.filter(n=>!PATCHES.some(p=>p[0]===n.name)&&JSON.stringify(n.parameters??{}).includes("short_title")).map(n=>n.name);
-console.log(JSON.stringify({preflight:true,changed:liveResult.changed,anchorInMorningPrompt:liveResult.anchorInMorningPrompt,...smokeResult,otherNodesReadingShortTitle:titleReaders,unpublishedDraft:separated,draftPatched}));
-if(!liveResult.anchorInMorningPrompt)throw Error("Prompt anchor is not inside the morning prompt; not publishing");
+console.log(JSON.stringify({preflight:true,...liveResult,unpublishedDraft:separated,draftPatched}));
 
 let staged=false,liveVersion;
 try{
@@ -99,7 +85,7 @@ try{
     await put(draftCandidate);
     const d=await get();
     if(!d.active||d.activeVersionId!==liveVersion||!equal(activeGraph(d),graph(liveCandidate))||!equal(graph(d),graph(draftCandidate)))throw Error("Draft preservation failed");
-    console.log(JSON.stringify({unrelatedDraftEditsPreserved:true,draftAlsoHasV2:draftPatched}));
+    console.log(JSON.stringify({unrelatedDraftEditsPreserved:true,draftAlsoHasV3:draftPatched}));
   }
 }catch(err){
   console.error("Release failed; attempting guarded restoration: "+String(err.message));

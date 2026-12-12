@@ -99,13 +99,14 @@ return __gvMap(__gvOut, s => s.split(${JSON.stringify(TOKEN)}).join(text));
 `);
 }
 
-// 2. Map Script to Expressive Adapter: replace a missing or repeated morning title with the theme title, title fields only.
-export function patchMap(code) {
-  guard(code, "Map");
-  return wrap(code, `
+// Title correction, shared by Parse Script (feeds YouTube, Facebook and Instagram titles) and the Map node (feeds the thumbnail).
+// Only acts on a morning item that already has a short_title key; edits title fields only.
+const titlePost = (detectFormat) => `
 const items = __gvItems(__gvOut);
 const j0 = __gvJson(items[0]);
-if (!j0 || j0.format !== 'morning_prayer') return __gvOut;
+if (!j0 || typeof j0 !== 'object' || !('short_title' in j0)) return __gvOut;
+${detectFormat}
+if (__gvFormat !== 'morning_prayer') return __gvOut;
 const today = __gvToday(); const t = __gvTheme(today); const g = __gvState();
 const win = __gvWindow(g, today);
 const seen = new Set(__gvBanned(g, today).map(__gvNorm));
@@ -119,17 +120,28 @@ if (!title || seen.has(__gvNorm(title))) {
   title = !seen.has(__gvNorm(t.title)) ? t.title : !seen.has(__gvNorm(t.alt)) ? t.alt : (lastUse(t.title) <= lastUse(t.alt) ? t.title : t.alt);
 }
 g.recent = g.recent.filter(r => r && r.date !== today).concat([{ date: today, title, theme: t.title }]).slice(-90);
-__gvDiag(g, today, { theme: t.title, title, titleChanged: changed });
+__gvDiag(g, today, { theme: t.title, title, titleChanged: changed || Boolean(g.diag[today] && g.diag[today].titleChanged) });
 if (!changed) return __gvOut;
 const next = prefix + title;
 for (const it of items) {
-  const j = __gvJson(it); if (!j || j.format !== 'morning_prayer') continue;
+  const j = __gvJson(it); if (!j || typeof j !== 'object' || !('short_title' in j)) continue;
   for (const k of Object.keys(j)) if (/title/i.test(k) && typeof j[k] === 'string' && (k === 'short_title' || (oldTitle && j[k].trim() === oldTitle))) j[k] = next;
-  if (!oldTitle) j.short_title = next;
   if (j.renderConfig && typeof j.renderConfig === 'object' && oldTitle && j.renderConfig.coverTitle === oldTitle) j.renderConfig.coverTitle = next;
 }
 return __gvOut;
-`);
+`;
+
+// 2. Map Script to Expressive Adapter: replace a missing or repeated morning title with the theme title, title fields only.
+export function patchMap(code) {
+  guard(code, "Map");
+  return wrap(code, titlePost(`const __gvFormat = j0.format;`));
+}
+
+// 2b. Parse Script: the same correction at the source, so post titles and the thumbnail agree.
+// Format comes from the item, or from Init Config (the node the Map step reads it from).
+export function patchParse(code) {
+  guard(code, "Parse");
+  return wrap(code, titlePost(`let __gvFormat = j0.format; if (__gvFormat === undefined) { try { __gvFormat = $('Init Config').first().json.format; } catch (e) {} }`));
 }
 
 // 3. Expressive Narration Adapter: theme-matched footage term first in every morning scene, three terms (the renderer reads three).
