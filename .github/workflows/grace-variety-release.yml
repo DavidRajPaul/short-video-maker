@@ -1,0 +1,30 @@
+name: Grace morning variety rollout (one time)
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths: ['.github/workflows/grace-variety-release.yml']
+permissions:
+  contents: read
+concurrency:
+  group: grace-variety-release-dec-12
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'grace/variety-2026-12-12' && github.event.before == '0e6f429f1b456c78fef3bb20862c88c0f4d5b50d'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+      GRACE_APPLY: approved-2026-12-12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test integrations/n8n/morning-variety.test.mjs
+      - name: Verify renderer health
+        run: |
+          curl --fail --silent --show-error --retry 3 --max-time 15 https://short-video-maker-production-4274.up.railway.app/health | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{if(JSON.parse(s).status!=='ok')process.exit(1);console.log('Renderer healthy')})"
+      - name: Publish morning variety on the daily workflow only
+        run: node integrations/n8n/morning-variety-release.mjs
