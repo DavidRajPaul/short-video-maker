@@ -18,4 +18,4 @@ jobs:
       - run: node integrations/n8n/growth-retry-release.mjs
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
-          GRACE_APPLY: ""
+          GRACE_APPLY: approved-2026-12-12-growth-retry
