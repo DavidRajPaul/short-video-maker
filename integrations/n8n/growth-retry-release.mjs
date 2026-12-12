@@ -52,8 +52,9 @@ let alerts=(await api("workflows?name="+encodeURIComponent(ALERT_NAME))).data?.[
 if(alerts){alerts=await get(alerts.id);if(!equal(alerts.nodes.map(n=>n.name).sort(),alertsDef.nodes.map(n=>n.name).sort()))throw Error("Existing alerts workflow differs");log({alertsWorkflow:"reused"});}
 else{alerts=await api("workflows","POST",alertsDef);log({alertsWorkflow:"created"});}
 const alertsId=alerts.id;
-if(alerts.settings?.errorWorkflow!==alertsId){await put(alertsId,alerts,{...alertsDef.settings,errorWorkflow:alertsId});alerts=await get(alertsId);}
-if(!alerts.active){try{await api("workflows/"+alertsId+"/activate","POST");}catch(e){await publish(alertsId,alerts.versionId);}}
+const activate=async()=>{alerts=await get(alertsId);if(alerts.active&&alerts.versionId===alerts.activeVersionId)return;try{await publish(alertsId,alerts.versionId);}catch(e){await api("workflows/"+alertsId+"/activate","POST");}alerts=await get(alertsId);};
+await activate();
+if(alerts.settings?.errorWorkflow!==alertsId){await put(alertsId,alerts,{...alertsDef.settings,errorWorkflow:alertsId});await activate();}
 alerts=await get(alertsId);
 if(!alerts.active)throw Error("Alerts workflow not active");
 log({alertsActive:true,alertsSelfErrorWorkflow:alerts.settings?.errorWorkflow===alertsId});
