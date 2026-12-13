@@ -1,0 +1,11 @@
+import assert from "node:assert";
+import {patchEvening as pack,EVENING_RULES} from "./growth-pack.mjs";
+import {patchEvening,NEW,OLD,MARK} from "./growth-hashtag-fix.mjs";
+const g={nodes:[{name:"Build Gemini Prompt",parameters:{jsCode:"return [{json:{gemini_prompt:'x'}}];"}}],connections:{}};
+const packed=pack(g);const fixed=patchEvening(packed);
+const code=fixed.nodes[0].parameters.jsCode;
+assert(code.includes(NEW)&&!code.includes(OLD)&&code.startsWith("/* "+MARK));
+const AF=(async()=>{}).constructor;const out=await new AF("$",code)(()=>({first:()=>({json:{}})}));
+assert(out[0].json.gemini_prompt.includes("exactly 3 tags")&&!out[0].json.gemini_prompt.includes("3 to 5"));
+assert.throws(()=>patchEvening(fixed));
+console.log("ok");
