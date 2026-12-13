@@ -1,0 +1,19 @@
+name: Grace growth inspect 4 - evening failure
+on:
+  push:
+    branches: [grace/growth-2026-12-12]
+    paths: [integrations/n8n/growth-inspect4.mjs, .github/workflows/grace-growth-inspect4.yml]
+permissions:
+  contents: read
+concurrency: {group: grace-n8n-release, cancel-in-progress: false}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node integrations/n8n/growth-inspect4.mjs
+        env:
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
