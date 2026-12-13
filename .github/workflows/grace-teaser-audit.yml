@@ -2,7 +2,7 @@ name: Grace brain teaser audit (read only)
 on:
   push:
     branches: [grace/brain-teaser-2026-12-13]
-    paths: [integrations/n8n/teaser-audit.mjs, .github/workflows/grace-teaser-audit.yml]
+    paths: [integrations/n8n/teaser-audit*.mjs, .github/workflows/grace-teaser-audit.yml]
 permissions:
   contents: read
 jobs:
@@ -13,6 +13,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - run: node integrations/n8n/teaser-audit.mjs
+      - run: node integrations/n8n/teaser-audit2.mjs
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
