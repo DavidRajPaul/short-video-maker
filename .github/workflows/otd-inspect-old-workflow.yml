@@ -1,0 +1,21 @@
+name: On This Day read-only inspection
+on:
+  push:
+    branches: ['otd/inspect-old-workflow']
+    paths:
+      - 'tools/on-this-day/inspect-old-workflow.mjs'
+      - '.github/workflows/otd-inspect-old-workflow.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/on-this-day/inspect-old-workflow.mjs
