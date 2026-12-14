@@ -1,0 +1,42 @@
+name: On This Day history quiz preview (no publishing)
+on:
+  push:
+    branches: ['otd/history-quiz']
+    paths:
+      - 'src/components/videos/HistoryQuizVideo.tsx'
+      - 'src/short-creator/libraries/Kokoro.ts'
+      - 'tools/on-this-day/**'
+      - '.github/workflows/otd-history-quiz-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pnpm install --frozen-lockfile
+      - run: npx tsc --noEmit -p tsconfig.build.json
+      - name: Voice with the real kokoro-js blend
+        run: npx ts-node --transpile-only tools/on-this-day/ci-preview.ts
+      - name: Render the history quiz layout
+        run: node tools/on-this-day/render-preview.mjs /tmp/otd-history-quiz-preview.mp4
+      - name: Frames
+        run: |
+          for s in 2 10 14 19 23 30; do ffmpeg -y -v error -ss $s -i /tmp/otd-history-quiz-preview.mp4 -frames:v 1 /tmp/frame-$s.jpg; done
+          ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/otd-history-quiz-preview.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: otd-history-quiz-preview
+          path: |
+            /tmp/otd-history-quiz-preview.mp4
+            /tmp/frame-*.jpg
+          retention-days: 5

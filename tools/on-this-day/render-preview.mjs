@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { bundle } from "@remotion/bundler";
+import { selectComposition, renderMedia } from "@remotion/renderer";
+const segments = JSON.parse(readFileSync("public/otd-preview/segments.json", "utf8"));
+const inputProps = { segments, question: "Angry colonists in Boston dumped something into the harbor. What was it?", choices: ["Tea", "Pizza", "Their homework"], date: { month: "December", day: 16, year: "1773" } };
+const serveUrl = await bundle({ entryPoint: resolve("tools/on-this-day/PreviewRoot.tsx"), publicDir: resolve("public") });
+const composition = await selectComposition({ serveUrl, id: "OtdPreview", inputProps });
+await renderMedia({ serveUrl, composition, inputProps, codec: "h264", concurrency: 4, outputLocation: resolve(process.argv[2] ?? "/tmp/otd-remotion.mp4") });
+console.log("rendered", composition.durationInFrames);

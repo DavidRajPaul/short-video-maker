@@ -31,6 +31,8 @@ export const shortVideoSchema = z.object({
       hook: z.string().optional(),
       cta: z.string().optional(),
       image: z.string().optional(),
+      theme: z.enum(["bible", "history"]).optional(),
+      date: z.object({ month: z.string(), day: z.number(), year: z.string() }).optional(),
     }).optional(),
     musicVolume: z.nativeEnum(MusicVolumeEnum).optional(),
   }),

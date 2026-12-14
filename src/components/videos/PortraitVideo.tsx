@@ -1,4 +1,5 @@
 import { BibleQuizVideo } from "./BibleQuizVideo";
+import { HistoryQuizVideo } from "./HistoryQuizVideo";
 import { GraceCover } from "./GraceCover";
 import { ClosingBeat } from "./ClosingBeat";
 import { Watermark } from "./Watermark";
@@ -32,6 +33,9 @@ export const PortraitVideo: React.FC<z.infer<typeof shortVideoSchema>> = ({
 
   // Bible Brain Teaser has its own persistent-card presentation and animated
   // background. All other video slots keep the existing caption renderer.
+  if (config.quizCard?.theme === "history") {
+    return <HistoryQuizVideo scenes={scenes} music={music} config={config} />;
+  }
   if (config.quizCard) {
     return <BibleQuizVideo scenes={scenes} music={music} config={config} />;
   }

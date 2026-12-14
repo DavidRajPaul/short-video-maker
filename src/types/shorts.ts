@@ -85,6 +85,8 @@ export enum VoiceEnum {
   bf_lily = "bf_lily",
   bm_daniel = "bm_daniel",
   bm_fable = "bm_fable",
+  // 60% am_onyx + 40% am_michael style blend (deep, natural); used by On This Day.
+  am_deep = "am_deep",
 }
 
 export enum OrientationEnum {
@@ -104,6 +106,13 @@ export const bibleQuizCard = z.object({
   choices: z.tuple([z.string().trim().min(1).max(48), z.string().trim().min(1).max(48), z.string().trim().min(1).max(48)]),
   hook: z.string().trim().max(100).optional(),
   cta: z.string().trim().max(100).optional(),
+  // On This Day history quiz: separate layout; Grace requests omit both fields.
+  theme: z.enum(["bible", "history"]).optional(),
+  date: z.object({
+    month: z.string().trim().min(3).max(12),
+    day: z.number().int().min(1).max(31),
+    year: z.string().trim().min(1).max(12),
+  }).optional(),
 });
 export type BibleQuizCard = z.infer<typeof bibleQuizCard>;
 
