@@ -1,0 +1,40 @@
+name: On This Day n8n (deploy or private test)
+on:
+  push:
+    branches: [otd/run-deploy, otd/run-test-render, otd/run-test-upload]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Unit checks
+        run: node --test tools/on-this-day/n8n-scripts.test.mjs
+      - name: Deploy workflow (stays off)
+        if: github.ref_name == 'otd/run-deploy'
+        env: { N8N_API_KEY: "${{ secrets.N8N_API_KEY }}" }
+        run: node tools/on-this-day/deploy-workflow.mjs
+      - name: Private test
+        if: github.ref_name != 'otd/run-deploy'
+        env:
+          N8N_API_KEY: "${{ secrets.N8N_API_KEY }}"
+          UPLOAD: "${{ github.ref_name == 'otd/run-test-upload' }}"
+          TEST_MONTH: "12"
+          TEST_DAY: "16"
+        run: node tools/on-this-day/test-workflow.mjs
+      - name: Save test video for review
+        if: github.ref_name == 'otd/run-test-render'
+        run: |
+          set -e
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p /tmp/out && cp /tmp/otd-test.mp4 /tmp/otd-test.json /tmp/out/
+          for t in 2 10 18 26; do ffmpeg -v error -ss $t -i /tmp/otd-test.mp4 -frames:v 1 /tmp/out/frame-$t.jpg || true; done
+          ffmpeg -hide_banner -i /tmp/otd-test.mp4 -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume" || true
+          cd /tmp/out && git init -q && git checkout -q -b otd/test-media
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "On This Day test render"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" otd/test-media
