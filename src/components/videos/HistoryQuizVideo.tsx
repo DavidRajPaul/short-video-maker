@@ -65,7 +65,7 @@ export const HistoryQuizVideo: React.FC<z.infer<typeof shortVideoSchema>> = ({ s
   const date = quiz.date;
   const qLen = quiz.question.length;
   const qFont = qLen < 70 ? 64 : qLen < 100 ? 56 : 50;
-  const oFont = Math.max(...quiz.choices.map((c) => c.length)) < 18 ? 56 : 46;
+  const oFont = Math.max(...quiz.choices.map((c) => c.length)) < 18 ? 62 : 50;
   const calScale = pop(t / 0.6);
   const qAlpha = Math.max(0, Math.min(1, (t - qStart + 0.2) / 0.4));
 
@@ -108,16 +108,16 @@ export const HistoryQuizVideo: React.FC<z.infer<typeof shortVideoSchema>> = ({ s
       <div style={{ position: "absolute", left: 60, right: 60, top: date ? 580 : 300, height: date ? 900 : 1180, borderRadius: 46, background: "#0c1830ee", border: `6px solid ${GOLD}`, padding: "34px 40px 40px", display: "flex", flexDirection: "column" }}>
         <div style={{ color: GOLD, fontSize: 40, fontWeight: 900, textAlign: "center", letterSpacing: 1 }}>HISTORY QUIZ</div>
         <div style={{ color: "#fff", opacity: qAlpha, fontSize: qFont, fontWeight: 800, lineHeight: 1.18, textAlign: "center", margin: "26px 20px 40px" }}>{quiz.question}</div>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-start", gap: 26 }}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 34, paddingBottom: 10 }}>
           {quiz.choices.map((choice, k) => {
             const p = pop((t - optStart(k) + 0.1) / 0.35);
             const reading = timed && t >= optStart(k) - 0.1 && t <= optEnd(k) + 0.15;
             const sc = p * (reading ? 1.05 : 1);
             return (
-              <div key={k} style={{ position: "relative", minHeight: 118, transform: `scale(${Math.max(0, sc)})`, opacity: p <= 0 ? 0 : 1 }}>
+              <div key={k} style={{ position: "relative", minHeight: 150, transform: `scale(${Math.max(0, sc)})`, opacity: p <= 0 ? 0 : 1 }}>
                 <div style={{ position: "absolute", inset: 0, top: 8, borderRadius: 30, background: "#050e1ec8" }} />
-                <div style={{ position: "relative", minHeight: 118, borderRadius: 30, background: ["#fff4d2", "#e2f1ff", "#f6e6ff"][k], border: `8px solid ${reading ? GOLD : "transparent"}`, display: "flex", alignItems: "center", padding: "8px 24px 8px 18px", boxSizing: "border-box" }}>
-                  <div style={{ width: 76, height: 76, borderRadius: 38, background: NAVY, color: GOLD, fontSize: 44, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{"ABC"[k]}</div>
+                <div style={{ position: "relative", minHeight: 150, borderRadius: 34, background: ["#fff4d2", "#e2f1ff", "#f6e6ff"][k], border: `8px solid ${reading ? GOLD : "transparent"}`, display: "flex", alignItems: "center", padding: "8px 24px 8px 18px", boxSizing: "border-box" }}>
+                  <div style={{ width: 88, height: 88, borderRadius: 44, background: NAVY, color: GOLD, fontSize: 44, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{"ABC"[k]}</div>
                   <div style={{ flex: 1, color: NAVY, fontSize: oFont, fontWeight: 800, textAlign: "center", lineHeight: 1.1, overflowWrap: "anywhere" }}>{choice}</div>
                 </div>
               </div>

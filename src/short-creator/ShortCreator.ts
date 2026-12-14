@@ -227,6 +227,17 @@ export class ShortCreator {
 
       await this.ffmpeg.saveNormalizedAudio(audioStream, tempWavPath);
       await this.ffmpeg.saveToMp3(audioStream, tempMp3Path);
+      if (config.quizCard?.theme === "history") {
+        // On This Day narration: even out and lift the voice so it is clear on phones.
+        const louder = tempMp3Path + ".loud.mp3";
+        tempFiles.push(louder);
+        try {
+          await runMedia("ffmpeg", ["-y", "-loglevel", "error", "-i", tempMp3Path, "-af",
+            "acompressor=threshold=-24dB:ratio=3:attack=5:release=90,volume=11dB,alimiter=limit=0.9",
+            "-ar", "44100", louder], { timeout: 30000 });
+          fs.renameSync(louder, tempMp3Path);
+        } catch { logger.warn({ videoId, index }, "History narration level step skipped"); }
+      }
       // Quiz backgrounds and fixed option cards are drawn directly by Remotion.
       // Avoid fetching stock clips that will never be displayed in this mode.
       if (config.quizCard) {
