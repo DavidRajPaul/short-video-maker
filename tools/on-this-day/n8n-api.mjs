@@ -11,10 +11,18 @@ export async function api(path, method = "GET", data) {
 // Credentials by reference only (id + name), read from existing workflows.
 export async function loadSetup() {
   const old = await api("/workflows/YByFJPezXGrLOPJ9");
-  const grace = await api("/workflows/TCMiKoaj2xkNvK1L");
   const pick = (wf, type) => wf.nodes.map((n) => n.credentials?.[type]).find(Boolean);
-  const gmailNode = grace.nodes.find((n) => n.type === "n8n-nodes-base.gmail" && /@/.test(String(n.parameters?.sendTo ?? "")) && !String(n.parameters.sendTo).startsWith("="));
-  const creds = { gemini: pick(old, "googlePalmApi"), youtube: pick(old, "youTubeOAuth2Api"), gmail: gmailNode?.credentials?.gmailOAuth2 };
+  // On This Day uses only its own logins, never Grace in a Minute's.
+  const literal = (n) => /@/.test(String(n.parameters?.sendTo ?? "")) && !String(n.parameters.sendTo).startsWith("=");
+  const gmailNodes = old.nodes.filter((n) => n.type === "n8n-nodes-base.gmail" && n.credentials?.gmailOAuth2);
+  let alertTo = gmailNodes.find(literal)?.parameters.sendTo;
+  if (!alertTo) {
+    // Only the alert address is read from Grace's workflow; none of its logins are used.
+    const grace = await api("/workflows/TCMiKoaj2xkNvK1L");
+    alertTo = grace.nodes.find((n) => n.type === "n8n-nodes-base.gmail" && literal(n))?.parameters.sendTo;
+  }
+  const creds = { gemini: pick(old, "googlePalmApi"), youtube: pick(old, "youTubeOAuth2Api"), gmail: gmailNodes[0]?.credentials?.gmailOAuth2 };
   for (const [k, v] of Object.entries(creds)) if (!v?.id) throw Error("Missing credential reference: " + k);
-  return { creds, alertTo: String(gmailNode.parameters.sendTo) };
+  if (!alertTo) throw Error("Missing alert address");
+  return { creds, alertTo: String(alertTo) };
 }

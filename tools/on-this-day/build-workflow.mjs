@@ -6,7 +6,8 @@ import { randomUUID } from "node:crypto";
 const here = new URL("./n8n/", import.meta.url);
 const code = (f) => readFileSync(new URL(f, here), "utf8");
 export const NAME = "On This Day | History Quiz (5:30 PM IST)";
-export const RENDERER = "https://short-video-maker-production-4274.up.railway.app";
+// On This Day has its own video maker, separate from Grace in a Minute's.
+export const RENDERER = process.env.OTD_RENDERER_URL || "https://otd-video-maker-UNSET.invalid";
 
 /**
  * mode: "public" (daily schedule) or "private" (webhook test; private YouTube upload).
@@ -60,7 +61,7 @@ export function buildWorkflow({ creds, alertTo, mode = "public", upload = true, 
   }, { retryOnFail: true, maxTries: 3, waitBetweenTries: 10000, ...failsTo });
   codeNode("Report Failure", code("failed.js"), { y: 300 });
   // A render-only test sends no emails; its result is read from the execution.
-  if (upload) add("Email Failure", "n8n-nodes-base.gmail", 2.1, { sendTo: alertTo, subject: "={{ $json.subject }}", emailType: "text", message: "={{ $json.body }}", options: { appendAttribution: false } }, { credentials: { gmailOAuth2: creds.gmail }, y: 300 });
+  if (upload) add("Email Failure", "n8n-nodes-base.gmail", 2.1, { sendTo: alertTo, subject: "={{ $json.subject }}", emailType: "text", message: "={{ $json.body }}", options: { appendAttribution: false } }, { onError: "continueRegularOutput", credentials: { gmailOAuth2: creds.gmail }, y: 300 });
 
   link(trigger, "Init"); link("Init", "Fetch Wikipedia Events");
   link("Fetch Wikipedia Events", "Pick Events"); link("Fetch Wikipedia Events", "Report Failure", 1);
@@ -80,7 +81,7 @@ export function buildWorkflow({ creds, alertTo, mode = "public", upload = true, 
       options: { description: "={{ $('Validate Quiz').first().json.description }}", privacyStatus: mode === "public" ? "public" : "private", tags: "={{ $('Validate Quiz').first().json.tagsCsv }}", selfDeclaredMadeForKids: false },
     }, { credentials: { youTubeOAuth2Api: creds.youtube }, ...failsTo });
     codeNode("Remember And Report", code("done.js"));
-    add("Email Result", "n8n-nodes-base.gmail", 2.1, { sendTo: alertTo, subject: "={{ $json.subject }}", emailType: "text", message: "={{ $json.body }}", options: { appendAttribution: false } }, { credentials: { gmailOAuth2: creds.gmail } });
+    add("Email Result", "n8n-nodes-base.gmail", 2.1, { sendTo: alertTo, subject: "={{ $json.subject }}", emailType: "text", message: "={{ $json.body }}", options: { appendAttribution: false } }, { onError: "continueRegularOutput", credentials: { gmailOAuth2: creds.gmail } });
     link("Download MP4", "Upload To YouTube"); link("Upload To YouTube", "Remember And Report"); link("Upload To YouTube", "Report Failure", 1);
     link("Remember And Report", "Email Result");
   } else {
