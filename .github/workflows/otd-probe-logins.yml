@@ -1,0 +1,21 @@
+name: On This Day login probe (temporary, no uploads)
+on:
+  push:
+    branches: ['otd/inspect-old-workflow']
+    paths:
+      - 'tools/on-this-day/probe-credentials.mjs'
+      - '.github/workflows/otd-probe-logins.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/on-this-day/probe-credentials.mjs
