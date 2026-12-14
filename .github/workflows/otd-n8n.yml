@@ -1,7 +1,7 @@
 name: On This Day n8n (deploy or private test)
 on:
   push:
-    branches: [otd/run-deploy, otd/run-test-render, otd/run-test-upload]
+    branches: [otd/run-deploy, otd/run-test-quiz, otd/run-test-render, otd/run-test-upload]
 permissions:
   contents: write
 jobs:
@@ -23,6 +23,7 @@ jobs:
         env:
           N8N_API_KEY: "${{ secrets.N8N_API_KEY }}"
           UPLOAD: "${{ github.ref_name == 'otd/run-test-upload' }}"
+          QUIZ_ONLY: "${{ github.ref_name == 'otd/run-test-quiz' }}"
           TEST_MONTH: "12"
           TEST_DAY: "16"
         run: node tools/on-this-day/test-workflow.mjs

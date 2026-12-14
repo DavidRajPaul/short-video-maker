@@ -5,10 +5,11 @@ import { writeFileSync } from "node:fs";
 import { api, sleep, HOST, loadSetup } from "./n8n-api.mjs";
 import { buildWorkflow, RENDERER } from "./build-workflow.mjs";
 const upload = process.env.UPLOAD === "true";
+const quizOnly = process.env.QUIZ_ONLY === "true";
 const date = { month: Number(process.env.TEST_MONTH || 12), day: Number(process.env.TEST_DAY || 16) };
 const { creds, alertTo } = await loadSetup();
 const webhookPath = "otd-test-" + randomUUID();
-const wf = buildWorkflow({ creds, alertTo, mode: "private", upload, webhookPath });
+const wf = buildWorkflow({ creds, alertTo, mode: "private", upload: upload && !quizOnly, webhookPath, quizOnly });
 let id;
 try {
   id = (await api("/workflows", "POST", { name: wf.name, nodes: wf.nodes, connections: wf.connections, settings: wf.settings })).id;
@@ -28,13 +29,13 @@ try {
     result = upload ? out("Remember And Report") : out("Test Result");
   }
   if (!result) throw Error("Test timed out");
-  if (!upload) {
+  if (!upload && !quizOnly) {
     const r = await fetch(RENDERER + "/api/short-video/" + result.renderId, { signal: AbortSignal.timeout(120000) });
     if (!r.ok) throw Error("MP4 download HTTP " + r.status);
     writeFileSync("/tmp/otd-test.mp4", Buffer.from(await r.arrayBuffer()));
     writeFileSync("/tmp/otd-test.json", JSON.stringify(result, null, 2));
   }
-  console.log("TEST PASSED", JSON.stringify(upload ? { youtube: result.link, subject: result.subject } : { title: result.ytTitle, question: result.question, choices: result.choices, answer: result.answer, source: result.source }));
+  console.log("TEST PASSED", JSON.stringify(upload ? { youtube: result.link, subject: result.subject } : { title: result.ytTitle, question: result.question, choices: result.choices, answer: result.answer, source: result.source, narration: result.narration, description: result.description }));
 } finally {
   if (id) {
     try { await api("/workflows/" + id + "/deactivate", "POST"); } catch (e) { console.error("deactivate:", e.message); }

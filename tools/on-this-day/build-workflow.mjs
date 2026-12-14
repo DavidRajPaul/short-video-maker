@@ -12,7 +12,7 @@ export const RENDERER = "https://short-video-maker-production-4274.up.railway.ap
  * mode: "public" (daily schedule) or "private" (webhook test; private YouTube upload).
  * upload: false stops after the render (for a test while the YouTube login is expired).
  */
-export function buildWorkflow({ creds, alertTo, mode = "public", upload = true, webhookPath }) {
+export function buildWorkflow({ creds, alertTo, mode = "public", upload = true, webhookPath, quizOnly = false }) {
   const nodes = [], connections = {};
   let x = 0;
   const add = (name, type, typeVersion, parameters, extra = {}) => { nodes.push({ name, id: randomUUID(), type, typeVersion, position: [x += 240, extra.y ?? 0], parameters, ...extra, y: undefined }); return name; };
@@ -84,8 +84,15 @@ export function buildWorkflow({ creds, alertTo, mode = "public", upload = true, 
     link("Download MP4", "Upload To YouTube"); link("Upload To YouTube", "Remember And Report"); link("Upload To YouTube", "Report Failure", 1);
     link("Remember And Report", "Email Result");
   } else {
-    codeNode("Test Result", "const q=$('Validate Quiz').first().json;return [{json:{testPassed:true,renderId:$('Store Video ID').first().json.videoId,ytTitle:q.ytTitle,description:q.description,answer:q.answer,source:q.source,question:q.videoRequest.config.quizCard.question,choices:q.videoRequest.config.quizCard.choices,narration:q.videoRequest.scenes.map(s=>s.text)}}];");
+    codeNode("Test Result", "const q=$('Validate Quiz').first().json;return [{json:{testPassed:true,renderId:" + (quizOnly ? "null" : "$('Store Video ID').first().json.videoId") + ",ytTitle:q.ytTitle,description:q.description,answer:q.answer,source:q.source,question:q.videoRequest.config.quizCard.question,choices:q.videoRequest.config.quizCard.choices,narration:q.videoRequest.scenes.map(s=>s.text)}}];");
     link("Download MP4", "Test Result");
+  }
+  if (quizOnly) {
+    // Writes the quiz only: no render, no upload, no email.
+    connections["Quiz OK?"].main[0] = [{ node: "Test Result", type: "main", index: 0 }];
+    const keep = new Set(["Test Trigger", "Init", "Fetch Wikipedia Events", "Pick Events", "Build Prompt", "Gemini Write Quiz", "Validate Quiz", "Quiz OK?", "Test Result", "Report Failure"]);
+    for (let i = nodes.length - 1; i >= 0; i--) if (!keep.has(nodes[i].name)) nodes.splice(i, 1);
+    for (const k of Object.keys(connections)) { if (!keep.has(k)) { delete connections[k]; continue; } for (const outs of connections[k].main) for (let j = outs.length - 1; j >= 0; j--) if (!keep.has(outs[j].node)) outs.splice(j, 1); }
   }
   for (const n of nodes) delete n.y;
   return { name: mode === "public" ? NAME : "TEMP On This Day quiz test " + Date.now(), nodes, connections, settings: { timezone: "Asia/Kolkata", executionOrder: "v1", saveManualExecutions: true } };
