@@ -8,7 +8,7 @@ on:
       - 'tools/on-this-day/**'
       - '.github/workflows/otd-history-quiz-preview.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   preview:
     runs-on: ubuntu-latest
@@ -33,10 +33,9 @@ jobs:
         run: |
           for s in 2 10 14 19 23 30; do ffmpeg -y -v error -ss $s -i /tmp/otd-history-quiz-preview.mp4 -frames:v 1 /tmp/frame-$s.jpg; done
           ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/otd-history-quiz-preview.mp4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: otd-history-quiz-preview
-          path: |
-            /tmp/otd-history-quiz-preview.mp4
-            /tmp/frame-*.jpg
-          retention-days: 5
+      - name: Hand the preview to the reviewer on a throwaway branch
+        run: |
+          mkdir /tmp/media && cd /tmp/media && cp /tmp/otd-history-quiz-preview.mp4 /tmp/frame-*.jpg . && cp $GITHUB_WORKSPACE/public/otd-preview/segments.json .
+          git init -q && git checkout -q -b otd/preview-media && git add . 
+          git -c user.name=otd-preview -c user.email=otd-preview@users.noreply.github.com commit -qm "preview media (temporary)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" otd/preview-media

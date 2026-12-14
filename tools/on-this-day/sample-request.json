@@ -5,12 +5,12 @@
     {"text": "A. Tea.", "searchTerms": ["history"], "narration": {"segments": [{"text": "A. Tea.", "pauseAfterMs": 300}]}},
     {"text": "B. Pizza.", "searchTerms": ["history"], "narration": {"segments": [{"text": "B. Pizza.", "pauseAfterMs": 300}]}},
     {"text": "C. Their homework.", "searchTerms": ["history"], "narration": {"segments": [{"text": "C. Their homework.", "pauseAfterMs": 450}]}},
-    {"text": "Five seconds. Go! Tick, tock.", "searchTerms": ["history"], "narration": {"segments": [{"text": "Five seconds. Go!", "pauseAfterMs": 2000}, {"text": "Tick, tock.", "pauseAfterMs": 2000}]}},
+    {"text": "Five seconds. Go! Tick, tock.", "searchTerms": ["history"], "narration": {"segments": [{"text": "Five seconds. Go!", "pauseAfterMs": 2000}, {"text": "Tick, tock.", "pauseAfterMs": 1500}]}},
     {"text": "Comment your answer, then check the description to see if you got it. Follow for tomorrow's history quiz!", "searchTerms": ["history"], "narration": {"segments": [{"text": "Comment your answer, then check the description to see if you got it. Follow for tomorrow's history quiz!", "pauseAfterMs": 900}]}}
   ],
   "config": {
     "voice": "am_deep",
-    "speechSpeed": 0.95,
+    "speechSpeed": 1.0,
     "orientation": "portrait",
     "music": "funny/quirky",
     "musicVolume": "low",
