@@ -2,6 +2,7 @@
 // Usage: npx ts-node --transpile-only tools/on-this-day/ci-preview.ts
 import fs from "fs";
 import path from "path";
+import { execFileSync } from "child_process";
 import { createShortInput } from "../../src/types/shorts";
 import { Kokoro } from "../../src/short-creator/libraries/Kokoro";
 import { planNarration } from "../../src/short-creator/libraries/NarrationPlanner";
@@ -18,7 +19,12 @@ import { composeNarrationAudio } from "../../src/short-creator/libraries/Narrati
     const parts = [];
     for (const seg of plan.segments) {
       const speech = await kokoro.generate(seg.text, request.config.voice ?? "af_heart", plan.speed);
-      parts.push({ wav: speech.audio, captions: [], pauseAfterMs: seg.pauseAfterMs });
+      // Same normalization as production (ffmpeg -> 16 kHz mono PCM).
+      const raw = path.join(dir, "raw.wav"), norm = path.join(dir, "norm.wav");
+      fs.writeFileSync(raw, Buffer.from(speech.audio));
+      execFileSync("ffmpeg", ["-y", "-v", "error", "-i", raw, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", norm]);
+      const wav = fs.readFileSync(norm);
+      parts.push({ wav: Uint8Array.from(wav).buffer, captions: [], pauseAfterMs: seg.pauseAfterMs });
     }
     const composed = composeNarrationAudio(parts);
     const file = `s${i}.wav`;
