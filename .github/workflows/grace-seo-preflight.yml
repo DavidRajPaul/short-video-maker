@@ -1,0 +1,25 @@
+name: Grace SEO preflight (read only)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+    paths:
+      - 'integrations/n8n/grace-seo-*'
+      - '.github/workflows/grace-seo-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'grace/seo-fail-open-2026-12-15'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test integrations/n8n/grace-seo-fail-open.test.mjs
+      - name: Inspect active workflow metadata boundaries (GET only)
+        env:
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+        run: node integrations/n8n/grace-seo-inspect.mjs
