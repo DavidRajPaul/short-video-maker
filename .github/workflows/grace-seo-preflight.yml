@@ -23,3 +23,8 @@ jobs:
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
         run: node integrations/n8n/grace-seo-inspect.mjs
+
+      - name: Dry run quiz canary using prior successful execution (GET only)
+        env:
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+        run: node integrations/n8n/grace-seo-quiz-dry-run.mjs
