@@ -1,0 +1,51 @@
+name: Inspect Grace published versions (read only)
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths: ['.github/workflows/grace-version-inspection.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'release/grace-editorial-2026-12-07'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare published and draft graphs without printing workflow contents
+        run: |
+          node --input-type=module <<'JS'
+          import {createHash} from 'node:crypto';
+          const base='https://meetdavidraj7.n8n-wsk.com/api/v1/workflows/';
+          const headers={'X-N8N-API-KEY':process.env.N8N_API_KEY};
+          const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+          const hash=x=>createHash('sha256').update(JSON.stringify(canon(x))??'undefined').digest('hex');
+          for(const [label,id] of [['daily','TCMiKoaj2xkNvK1L'],['evening','SULIT6FziuqHYS1G']]){
+            const res=await fetch(base+id,{headers,signal:AbortSignal.timeout(20000)});
+            if(!res.ok)throw Error('Workflow GET '+res.status);
+            const w=await res.json();
+            console.log(JSON.stringify({label,active:w.active,draftVersionId:w.versionId??null,activeVersionId:w.activeVersionId??null,hasActiveVersion:!!w.activeVersion,fields:Object.keys(w),draftHash:hash(w.nodes)}));
+            let p=w.activeVersion;
+            if(!p?.nodes){
+              for(const suffix of ['/versions/','/']){
+                const r=await fetch(base+id+suffix+encodeURIComponent(w.activeVersionId),{headers,signal:AbortSignal.timeout(20000)});
+                console.log(JSON.stringify({label,versionEndpoint:suffix,status:r.status}));
+                if(r.ok){p=await r.json();if(p?.data?.nodes)p=p.data;if(p?.nodes)break;}
+              }
+            }
+            if(!p?.nodes){console.log(JSON.stringify({label,publishedGraphUnavailable:true}));continue;}
+            const activeByName=new Map(p.nodes.map(n=>[n.name,n]));
+            const keysChanged=(a,b)=>[...new Set([...Object.keys(a??{}),...Object.keys(b??{})])].filter(k=>hash(a?.[k])!==hash(b?.[k]));
+            const diffs=w.nodes.map(n=>{const a=activeByName.get(n.name);return {name:n.name,fields:keysChanged(n,a),parameters:keysChanged(n.parameters,a?.parameters)};}).filter(x=>x.fields.length);
+            const ed=x=>Object.entries(x??{}).flatMap(([from,outputs])=>Object.entries(outputs).flatMap(([kind,groups])=>groups.flatMap((g,i)=>g.map(e=>JSON.stringify([from,kind,i,e.node,e.type,e.index])))));
+            const d=new Set(ed(w.connections)),a=new Set(ed(p.connections));
+            console.log(JSON.stringify({label,semanticDifferences:diffs.filter(x=>x.fields.some(k=>!['position','notes','notesInFlow'].includes(k))).map(x=>({name:x.name,fields:x.fields,parameterKeys:x.parameters})),edgesOnlyInDraft:[...d].filter(e=>!a.has(e)),edgesOnlyInPublished:[...a].filter(e=>!d.has(e))}));
+            const names=new Map(w.nodes.map(n=>[n.id,n]));
+            console.log(JSON.stringify({label,fields:Object.keys(p),publishedVersionId:p.versionId??p.id??null,nodesEqual:hash(w.nodes)===hash(p.nodes),connectionsEqual:hash(w.connections)===hash(p.connections),settingsEqual:p.settings?hash(w.settings)===hash(p.settings):null,changedNodes:p.nodes.filter(n=>hash(names.get(n.id))!==hash(n)).map(n=>n.name),newDraftNodes:w.nodes.filter(n=>!p.nodes.some(m=>m.id===n.id)).map(n=>n.name)}));
+          }
+          JS
