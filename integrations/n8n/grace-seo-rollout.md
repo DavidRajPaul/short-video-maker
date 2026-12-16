@@ -1,5 +1,5 @@
 # Grace SEO — reliability-first staged pilot (2026-12-15)
-Status: STAGED ONLY. No production deployment, no publisher invocations, no schedule changes.
+Status: Quiz canary deployed 2026-12-15; other formats remain staged. On 2026-12-16 the paper-card update superseded the quiz canary version while retaining its SEO wrappers. No public test posts or schedule changes.
  
 ## Contract
 The pure optimizeGraceCaption({format, platform, caption}) helper enriches existing approved captions/descriptions with one relevant natural-language search phrase selected from the original text. No LLM/network calls, history reads, or extra infrastructure. Supported explicit formats: morning_prayer, evening_verse, bible_quiz, christmas_countdown, christian_quote, bible_story, christian_meditation. Platforms: instagram, facebook, youtube. No inferred format; unknown/invalid input returns the original value. Preserve original caption verbatim including Scripture, quiz answers, AI disclosure, credit/license and hashtags. Do not change titles, rendering, claims, asset URLs, retries, credentials, schedule or receipt logging in v1. Existing hashtag strategy unchanged intentionally. This is a deterministic first phase, not search-volume research or an analytics-trained optimizer.
@@ -13,4 +13,10 @@ Production has multiple workflows (daily TCMiKoaj2xkNvK1L, quiz nB10Ub0ZIxCe5gHI
 5. Canary one format on a single scheduled slot, reconcile all three platform receipts and metadata; only expand after a verified run. Never auto-retry an uncertain upload.
 6. Once verified, compare 14-day matched post-age metrics (views, non-follower reach where available, followers/subscribers gained per 1000 views, shares/saves, watch time) by format/platform with pre-change baseline. Record keyword and fallback coverage where available; do not claim search attribution or causality when platform reporting cannot prove it. Review hashtags and platform-specific titles separately after reliability is proven.
  
-No new paid providers. No automatic deploy or workflow changes in this PR.
+No new paid providers. The one-time quiz release is retired; subsequent work requires a newly reviewed rollout.
+
+## Mandatory quiz baseline — 2026-12-16
+- Renderer main commit b85df1a4a36c031b331cd22bb50e6c1920a18098 (Railway live per owner handoff). Do not modify quiz card or paper art files, BibleQuizVideo.tsx, utils.ts or shorts.ts as part of SEO.
+- Quiz active version 150c226c-4ee9-4fe4-a544-786fd8646934 supersedes 6c84aaf2-eb17-4adf-afad-13136b5f98b6. Preserve Choose Unused Verified Puzzle node byte-for-byte in any SEO-only edit, including quizCard.design='paper', number, testament, difficulty, sceneKey. Preserve seasonal rendering, question artwork, verified answer, timer and all existing behavior.
+- Keep all three already deployed SEO wrappers; do not double-wrap. The read-only preflight now verifies the new baseline and checks existing wrappers. No old version rollback is authorized; future releases must use the current verified paper-card-preserving baseline as rollback target. If version drifts, stop and inspect, not simply replace the expected ID.
+- First scheduled 4 PM publication on 2026-12-16 must be reconciled across all three platforms before expanding the SEO rollout. Static checks and historical fixture checks are not proof of a live paper-card render or SEO-enabled publication.
