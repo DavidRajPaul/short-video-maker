@@ -3,6 +3,7 @@ import { AbsoluteFill, Audio, Img, Sequence, useCurrentFrame, useVideoConfig } f
 import type { z } from "zod";
 import type { shortVideoSchema } from "../utils";
 import { calculateVolume } from "../utils";
+import { PaperQuizCard } from "./quiz/PaperQuizCard";
 
 
 /** December-only background. All motion is derived from the Remotion frame. */
@@ -79,6 +80,21 @@ export const BibleQuizVideo: React.FC<z.infer<typeof shortVideoSchema>> = ({ sce
   // The daily 4 PM IST render uses the festive scene throughout December, then restores the ark.
   const ist = new Date(Date.now() + 330 * 60 * 1000);
   const isChristmasMonth = ist.getUTCMonth() === 11 || (ist.getUTCMonth() === 0 && ist.getUTCDate() === 1);
+  const narration = scenes.map((scene,i)=>{
+    const start=Math.round(scenes.slice(0,i).reduce((n,s)=>n+s.audio.duration,0)*fps);
+    return <Sequence key={i} from={start} durationInFrames={Math.max(1,Math.round(scene.audio.duration*fps))}><Audio src={scene.audio.url}/></Sequence>;
+  });
+  if (quiz.design === "paper") {
+    // Countdown runs while the closing prompt plays (after the options are read).
+    const lastStart = scenes.slice(0,-1).reduce((n,s)=>n+s.audio.duration,0);
+    return (
+      <AbsoluteFill style={{overflow:"hidden"}}>
+        <PaperQuizCard quiz={{...quiz, theme: quiz.theme ?? (isChristmasMonth ? "christmas" : "classic")}} frame={frame} fps={fps} countdownStart={lastStart}/>
+        {narration}
+        <Audio loop src={music.url} startFrom={music.start*fps} endAt={music.end*fps} volume={volume*.45} muted={muted}/>
+      </AbsoluteFill>
+    );
+  }
   return (
     <AbsoluteFill style={{overflow:"hidden",background:"#79d7ff",fontFamily:font}}>
       {/* Continuous playful storybook animation, never stock footage. */}

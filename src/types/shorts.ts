@@ -104,6 +104,12 @@ export const bibleQuizCard = z.object({
   choices: z.tuple([z.string().trim().min(1).max(48), z.string().trim().min(1).max(48), z.string().trim().min(1).max(48)]),
   hook: z.string().trim().max(100).optional(),
   cta: z.string().trim().max(100).optional(),
+  number: z.number().int().min(1).max(9999).optional(),
+  testament: z.enum(["old", "new"]).optional(),
+  difficulty: z.enum(["easy", "medium", "hard"]).optional(),
+  sceneKey: z.string().trim().max(80).optional(),
+  design: z.enum(["classic", "paper"]).optional(),
+  theme: z.enum(["christmas", "classic"]).optional(),
 });
 export type BibleQuizCard = z.infer<typeof bibleQuizCard>;
 
