@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "stories"))
 import stories as S  # noqa: E402
 import hooks  # noqa: E402
+import story_v2 as V  # noqa: E402
 
 SANS_B = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"
 # Dec 16 review: music should match the story. Each Short opens in the story's mood and
@@ -36,7 +37,8 @@ def pick_music(slug, n):
     pool = OPEN[h["mood"]]
     a = pool[(n // 2) % len(pool)] if h["mood"] != "danger" else pool[n % len(pool)]
     b = RESOLVE[(n * 3 + 1) % len(RESOLVE)]
-    return a, 4 + (n * 7) % 40, b, 8 + (n * 11) % 50, h["turn"]
+    turn = V.STORIES[slug]["turn"] if slug in V.STORIES else h["turn"]
+    return a, 4 + (n * 7) % 40, b, 8 + (n * 11) % 50, turn
 
 
 FPS = 30
@@ -44,7 +46,7 @@ FPS = 30
 
 def frame(slide_path, out_path, tease=None):
     full = Image.open(slide_path).convert("RGB")
-    sl = full.crop((0, 0, 1080, 1250))  # drop the carousel footer ("swipe")
+    sl = full.crop((0, 0, 1080, 1262 if tease is None else 1250))  # drop the carousel footer (swipe pull)
     bg = full.resize((1536, 1920)).crop((228, 0, 1308, 1920)).filter(ImageFilter.GaussianBlur(40))
     bg = Image.eval(bg, lambda v: int(v * 0.35))
     bg.paste(sl, (0, 335))
@@ -62,13 +64,23 @@ def durations(n=10):
     return [3.6] + [2.9] * (n - 3) + [3.6, 3.8]
 
 
+def reading_durations(slug):
+    """Dec 16 v2: slides carry full sentences, so each stays up long enough to read (~4 words/s)."""
+    out = []
+    for sl in V.STORIES[slug]["slides"]:
+        words = len((sl[1] + " " + sl[2]).replace("{gold}", "").split())
+        out.append(round(min(11.0, 1.8 + words / 4.0), 2))
+    return out
+
+
 def build(folder, story, idx, music_dir):
     tmp = tempfile.mkdtemp()
-    durs = durations()
+    v2 = story["slug"] in V.STORIES
+    durs = reading_durations(story["slug"]) if v2 else durations()
     clips = []
     for i in range(1, 11):
         fp = os.path.join(tmp, f"f{i:02d}.jpg")
-        frame(os.path.join(folder, f"slide-{i:02d}.jpg"), fp, hooks.tease(story["slug"], i))
+        frame(os.path.join(folder, f"slide-{i:02d}.jpg"), fp, None if v2 else hooks.tease(story["slug"], i))
         cp = os.path.join(tmp, f"c{i:02d}.mp4")
         frames = int(durs[i - 1] * FPS) + 15
         z = "min(zoom+0.0005,1.05)"

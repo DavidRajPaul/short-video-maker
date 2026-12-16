@@ -28,6 +28,7 @@ for n, st in enumerate(S.STORIES, 1):
         "title": st["title"],
         "slides": [f"{base}/{folder}/slide-{i:02d}.jpg" for i in range(1, 11)],
         "short": f"{base}/{folder}/short.mp4",
+        "preview": f"{base}/{folder}/preview-all-slides.jpg",
         "caption": cap,
         "yt": {"title": yt["title"], "description": yt["description"][:4900], "tagsCsv": ",".join(yt["tags"])},
     })
