@@ -23,3 +23,4 @@ if (!wf.active) await call("POST", `/workflows/${ID}/activate`);
 const back = await call("GET", `/workflows/${ID}`);
 console.log(`READBACK id=${back.id} active=${back.active} versionId=${back.versionId} nodes=${back.nodes.length}`);
 if (!back.active) throw Error("still inactive after activate");
+// Dec 16 night: re-activated with the approval gate (posts only after David's yes for that media commit)
