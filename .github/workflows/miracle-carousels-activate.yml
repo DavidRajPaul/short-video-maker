@@ -1,0 +1,18 @@
+name: Miracle carousels activate (David said yes Dec 16)
+on:
+  push:
+    branches: [grace/miracle-carousels-2026-12-16]
+    paths: [tools/miracle-carousels/activate-daily-workflow.mjs, .github/workflows/miracle-carousels-activate.yml]
+permissions:
+  contents: read
+jobs:
+  activate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node tools/miracle-carousels/activate-daily-workflow.mjs
+        env:
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
