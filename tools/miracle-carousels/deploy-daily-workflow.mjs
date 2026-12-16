@@ -83,14 +83,19 @@ const story=left[0];
 const ok=u=>/^https:\\/\\/raw\\.githubusercontent\\.com\\/DavidRajPaul\\/short-video-maker\\/[0-9a-f]{40}\\/miracle\\//.test(String(u));
 if(!Array.isArray(story.slides)||story.slides.length<2||story.slides.length>10||!story.slides.every(ok)||!ok(story.short))throw new Error('Unexpected media in manifest for '+story.contentId);
 if(!story.caption||story.caption.length>2200)throw new Error('Caption missing or too long for '+story.contentId);
+// Dec 16: David asked to see each carousel before it posts. A story posts only when the ledger has
+// an approval row for it (platform 'approval', status 'approved') naming this exact media commit.
+const approved=rows.some(r=>String(r.content_id??'')===story.contentId&&String(r.platform??'')==='approval'&&String(r.status??'').trim()==='approved'&&String(r.remote_id??'').trim()===String(m.mediaCommit));
+if(!approved)return [{json:{story,approved:false,go:{ig:false,fb:false,yt:false},remainingAfter:left.length,utc:new Date().toISOString()}}];
 const go={ig:ON.instagram_carousel,fb:ON.facebook_album&&!has(story.contentId,'facebook_album'),yt:ON.youtube_short&&!has(story.contentId,'youtube_short')};
-return [{json:{story,go,remainingAfter:left.length-1,utc:new Date().toISOString()}}];`, 4, 2),
+return [{json:{story,approved:true,go,remainingAfter:left.length-1,utc:new Date().toISOString()}}];`, 4, 2),
   code("MC Build Claims", `const p=$input.first().json;const out=[];
+if(!p.approved)return [{json:{ledger:{event_id:$execution.id+'-not_approved-approval',content_id:p.story.contentId,content_type:'miracle_carousel',platform:'approval',status:'not_approved',remote_id:String($('MC Read Manifest').first().json.mediaCommit??''),remote_url:'',attempted_at_utc:p.utc,completed_at_utc:new Date().toISOString(),error_code:'',error_message:'Not posted: waiting for David to look at the preview',attempt_number:'1',source_workflow:'GraceMiracleCarousel'}}}];
 const add=pl=>out.push({json:{ledger:{event_id:$execution.id+'-claim-'+pl,content_id:p.story.contentId,content_type:'miracle_carousel',platform:pl,status:'claimed',remote_id:'',remote_url:'',attempted_at_utc:p.utc,completed_at_utc:'',error_code:'',error_message:'',attempt_number:'1',source_workflow:'GraceMiracleCarousel'}}});
 if(p.go.ig)add('instagram_carousel');if(p.go.fb)add('facebook_album');if(p.go.yt)add('youtube_short');
 return out;`, 5, 2),
   Object.assign(appendLedger, { id: crypto.randomUUID(), name: "MC Append Claims", position: pos(6, 2) }),
-  code("MC Story", `return [{json:$('MC Pick Story').first().json}];`, 7, 2, { executeOnce: true }),
+  code("MC Story", `const p=$('MC Pick Story').first().json;return p.approved?[{json:p}]:[];`, 7, 2, { executeOnce: true }),
 
   // Instagram carousel
   code("MC IG Slides", `return ${S}.story.slides.map(u=>({json:{image_url:u}}));`, 8, 0),
