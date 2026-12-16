@@ -7,4 +7,4 @@ const g=w.activeVersion?.nodes?w.activeVersion:w;
 console.log(JSON.stringify({versionId:w.versionId,activeVersionId:w.activeVersionId,updatedAt:w.updatedAt}));
 const code=g.nodes.find(n=>n.name==="Choose Unused Verified Puzzle").parameters.jsCode;
 const mask=s=>s.replace(/[A-Za-z0-9_-]{24,}/g,"<id>").replace(/https?:\/\/[^\s'"`]+/g,"<url>");
-code.split("\n").forEach((l,i)=>{if(l.startsWith("const BANK="))console.log("CODE",i,"<bank line>");else console.log("CODE",i,mask(l));});
+console.log("ACTIVE_HAS_PAPER",code.includes('design:"paper"'),"HAS_CARD_LINES",code.includes("cardDifficulty"),"DRAFT_EQUALS_ACTIVE",w.versionId===w.activeVersionId);
