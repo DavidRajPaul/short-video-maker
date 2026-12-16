@@ -7,7 +7,7 @@ const strip=s=>String(s??"")
  .replace(/\b(?:EAA|IGQ|ya29\.|private_)[A-Za-z0-9_.-]{10,}/g,"[REDACTED]")
  .replace(/((?:token|secret|password|private|key|apikey|api_key)\w*["']?\s*[:=]\s*["'`])[^"'`]{8,}/gi,"$1[REDACTED]")
  .replace(/(access_token=)[^&"'\s]+/gi,"$1[REDACTED]");
-const ids={publisher:"UyXSFUjWdkjuqK1p",quiz:"nB10Ub0ZIxCe5gHI"};
+const ids={quiz:"nB10Ub0ZIxCe5gHI",christmas:"lw6IvbrIW71nU1nO"};
 for(const [label,id] of Object.entries(ids)){
  const wf=await get("/workflows/"+id);
  console.log(`=== ${label} ${id} name=${wf.name} active=${wf.active} activeVersionId=${wf.activeVersionId??wf.activeVersion?.versionId??""} versionId=${wf.versionId} nodes=${wf.nodes.length}`);
@@ -15,7 +15,7 @@ for(const [label,id] of Object.entries(ids)){
  for(const n of wf.nodes) console.log(`N ${JSON.stringify({name:n.name,type:n.type,v:n.typeVersion,disabled:!!n.disabled,cred:Object.fromEntries(Object.entries(n.credentials??{}).map(([k,v])=>[k,v.name]))})}`);
  console.log("CONNECTIONS "+JSON.stringify(Object.fromEntries(Object.entries(wf.connections).map(([k,v])=>[k,(v.main??[]).map(o=>(o??[]).map(x=>x.node))]))));
  for(const n of wf.nodes){
-  const want=/settings|IG |FB |ImageKit|imagekit|Claim|claim|Ledger|ledger|Sheet|Normalize Publishing|Publish|Archive|Upload|mode|Route|Email|Gmail|Schedule|Trigger/i.test(n.name);
+  const want=true;
   if(!want)continue;
   const p=n.parameters??{};
   if(/SETTINGS/i.test(n.name)){
