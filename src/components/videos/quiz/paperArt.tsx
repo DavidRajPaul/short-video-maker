@@ -211,8 +211,17 @@ const door: Piece = () => <g>
 </g>;
 const handOnWall: Piece = () => <g>
   <rect x={-120} y={-170} width={240} height={170} fill={P.cream} />
-  {[[-90, -120], [-60, -116], [-30, -124], [0, -114], [30, -122], [-80, -80], [-46, -84], [-14, -78]].map(([x, y], i) => <path key={i} d={`M${x} ${y} l10 -14 l6 18 l8 -10`} stroke={P.dark} strokeWidth={5} fill="none" strokeLinecap="round" />)}
-  <path d="M40 -86 Q70 -96 96 -80 L110 -60 Q80 -70 64 -60 L56 -74 Q44 -70 40 -86Z" fill={P.gold2} opacity={0.9} />
+  {[[-96, -124], [-66, -120], [-36, -128], [-6, -118], [-90, -84], [-58, -88], [-28, -82]].map(([x, y], i) => <path key={i} d={`M${x} ${y} l10 -14 l6 18 l8 -10`} stroke={P.dark} strokeWidth={5} fill="none" strokeLinecap="round" />)}
+  <g transform="translate(46 -70) rotate(-28)" fill={P.gold2}>
+    <rect x={-4} y={-58} width={12} height={40} rx={6} />
+    <rect x={10} y={-50} width={11} height={34} rx={5.5} />
+    <rect x={23} y={-44} width={10} height={30} rx={5} />
+    <rect x={35} y={-36} width={9} height={24} rx={4.5} />
+    <path d="M-6 -24 Q-8 10 18 14 Q42 12 44 -16 L44 -26 L-6 -26Z" />
+    <path d="M-6 -6 Q-26 -14 -30 -30 Q-22 -34 -10 -20Z" />
+    <path d="M6 14 L30 14 L34 52 L2 52Z" fill={P.gold} />
+  </g>
+  <circle cx={26} cy={-128} r={7} fill={P.gold2} opacity={0.5} />
 </g>;
 
 // ---------- Things ----------
@@ -227,7 +236,18 @@ const chariot: Piece = () => <g>
   <circle cx={-20} cy={-30} r={30} fill="none" stroke={P.gold} strokeWidth={8} />
   {[0, 45, 90, 135].map(a => <rect key={a} x={-2} y={-28} width={4} height={56} fill={P.gold} transform={`translate(-20 -30) rotate(${a})`} />)}
 </g>;
-const cloak: Piece = () => <path d="M-50 0 Q-60 -60 -30 -90 L30 -90 Q60 -60 50 0 Q24 -12 0 0 Q-24 -12 -50 0Z" fill={P.robe} />;
+const cloak: Piece = ({ c = P.robe } = {}) => <g transform="rotate(-8)">
+  <path d="M-18 -110 Q0 -100 18 -110 L52 -98 L86 -54 L66 -42 L44 -66 L56 0 Q0 10 -56 0 L-44 -66 L-66 -42 L-86 -54 L-52 -98Z" fill={c} />
+  <path d="M-18 -110 Q0 -100 18 -110 L6 -82 L-6 -82Z" fill={P.dark} opacity={0.55} />
+  <path d="M-30 -80 Q-34 -40 -30 -4 M30 -80 Q34 -40 30 -4" stroke={P.dark} strokeWidth={3} opacity={0.3} fill="none" />
+  <path d="M-56 0 Q0 10 56 0 L57 -9 Q0 1 -57 -9Z" fill={P.gold} />
+  <path d="M86 -54 L66 -42 L62 -48 L82 -60Z M-86 -54 L-66 -42 L-62 -48 L-82 -60Z" fill={P.gold} />
+</g>;
+const bird: Piece = ({ c = P.sand4 } = {}) => <g>
+  <path d="M-34 -6 Q-18 -30 0 -8 Q18 -30 34 -6 Q16 -16 0 2 Q-16 -16 -34 -6Z" fill={c} />
+  <ellipse cx={0} cy={-2} rx={8} ry={6} fill={c} />
+  <ellipse cx={6} cy={12} rx={9} ry={5} fill={P.sand2} />
+</g>;
 const cup: Piece = () => <g>
   <path d="M-30 -80 L30 -80 Q30 -40 4 -34 L4 -10 L20 0 L-20 0 L-4 -10 L-4 -34 Q-30 -40 -30 -80Z" fill={P.gold} />
   <ellipse cx={0} cy={-80} rx={30} ry={6} fill={P.gold2} />
@@ -309,7 +329,7 @@ export const PIECES: Record<string, Piece> = {
   figure, kneeling, lying, crowd, angel, baby, crown, scepter, scroll, lamp, star, moon, sun, cloud, rays, tablet,
   rocks, grass, palm, olive, tree, lily, lion, camel, rooster, snake, bones, whirl, lightning, flames,
   columns, house, gate, wall, tower, cave, tomb, furnace, altar, bars, door, handOnWall,
-  boat, waves, chariot, cloak, cup, jar, perfume, coins, table, basket, bread, sword, torch, cross, linen, chains, notes, bow, cloth,
+  boat, waves, chariot, cloak, bird, cup, jar, perfume, coins, table, basket, bread, sword, torch, cross, linen, chains, notes, bow, cloth,
   sling, giant, horn, staff,
 };
 
@@ -362,11 +382,11 @@ export const SCENES: Record<string, Scene> = {
   "david-goliath-stone": { bg: "desert", items: [["giant", 600, 330, 0.9], ["sling", 300, 360, 1.6], ["rocks", 200, 385, 1], ["rocks", 660, 390, 0.8], ["grass", 120, 380, 1]] },
   "samuel-anoints-david": { bg: "hills", items: [["horn", 260, 250, 1.5], ["staff", 420, 390, 1.3], ["crown", 560, 340, 1.1], ["grass", 120, 390, 1.2]] },
   "david-jonathan-friend": { bg: "hills", items: [["figure", 330, 360, 1.3], ["figure", 470, 360, 1.3, true, P.robe2], ["bow", 640, 380, 1.2], ["crown", 160, 380, 0.9], ["grass", 740, 390, 1]] },
-  "solomon-asks-wisdom": { bg: "palace", night: true, items: [["crown", 400, 210, 1.5], ["scroll", 230, 380, 1.4], ["lamp", 580, 380, 1.4], ["star", 400, 90, 0.9]] },
+  "solomon-asks-wisdom": { bg: "palace", night: true, items: [["rays", 400, 40, 1.1], ["star", 400, 70, 0.8], ["lying", 420, 380, 1.3], ["crown", 230, 385, 0.8], ["lamp", 620, 385, 1.1]] },
   "queen-sheba-solomon": { bg: "desert", items: [["camel", 230, 360, 1.4], ["camel", 380, 370, 1.1], ["palm", 640, 385, 1.2], ["jar", 520, 390, 1, false, P.gold], ["sun", 690, 90, 0.9]] },
-  "elijah-fed-ravens": { bg: "river", items: [["cave", 610, 360, 1], ["kneeling", 610, 345, 0.9], ["bread", 330, 380, 1.4], ["rocks", 170, 390, 1.2], ["grass", 450, 392, 1]] },
+  "elijah-fed-ravens": { bg: "river", items: [["cave", 610, 360, 1], ["kneeling", 610, 345, 0.9], ["bird", 300, 130, 1.3], ["bird", 440, 90, 1], ["bread", 330, 380, 1.2], ["rocks", 170, 390, 1.2], ["grass", 450, 392, 1]] },
   "elijah-mount-carmel": { bg: "mountain", items: [["altar", 400, 370, 1.6], ["crowd", 160, 395, 0.9], ["figure", 640, 390, 1.1]] },
-  "elisha-double-portion": { bg: "river", items: [["cloak", 400, 360, 1.5], ["figure", 220, 345, 1.2], ["figure", 600, 345, 1.2, true, P.robe2], ["whirl", 640, 150, 0.6]] },
+  "elisha-double-portion": { bg: "river", items: [["figure", 220, 345, 1.2], ["figure", 600, 345, 1.2, true, P.robe2], ["cloak", 410, 250, 0.9], ["whirl", 640, 150, 0.6]] },
   "elijah-whirlwind": { bg: "hills", items: [["whirl", 420, 250, 1.5], ["chariot", 560, 160, 1.1], ["cloak", 240, 385, 1.1], ["cloud", 180, 110, 1]] },
   "naaman-seven-washes": { bg: "river", items: [["figure", 400, 355, 1.3, false, P.robe2], ["chariot", 650, 360, 1.1], ["palm", 140, 380, 1.1]] },
   "esther-queen-persia": { bg: "palace", items: [["crown", 400, 230, 1.6], ["scepter", 560, 380, 1.4], ["cloth", 250, 385, 1.1]] },
@@ -376,18 +396,18 @@ export const SCENES: Record<string, Scene> = {
   "daniel-interprets-writing": { bg: "palace", night: true, items: [["handOnWall", 380, 270, 1.3], ["scroll", 600, 385, 1.2], ["lamp", 180, 385, 1.2]] },
   "three-men-fiery-furnace": { bg: "palace", items: [["furnace", 400, 390, 1.5], ["crown", 660, 390, 0.9], ["flames", 160, 390, 0.8]] },
   "ezekiel-dry-bones": { bg: "desert", items: [["bones", 250, 380, 1.5], ["bones", 560, 385, 1.3], ["sun", 650, 100, 0.8], ["rocks", 700, 392, 1]] },
-  "gabriel-mary-message": { bg: "hills", items: [["house", 250, 380, 1.5], ["rays", 540, 120, 1], ["lily", 600, 390, 1.4], ["lily", 640, 392, 1.1]] },
-  "shepherds-birth-announcement": { bg: "hills", night: true, items: [["star", 420, 110, 1.6], ["rays", 420, 110, 1.1], ["palm", 680, 390, 1], ["rocks", 160, 392, 1.2]] },
+  "gabriel-mary-message": { bg: "hills", items: [["house", 240, 385, 1.4], ["rays", 520, 60, 1], ["angel", 520, 330, 1.1], ["lily", 680, 392, 1.3], ["lily", 720, 394, 1]] },
+  "shepherds-birth-announcement": { bg: "hills", night: true, items: [["rays", 400, 60, 1.2], ["angel", 400, 250, 1.1], ["flames", 200, 392, 0.5], ["rocks", 200, 396, 0.8], ["palm", 680, 390, 1]] },
   "wise-men-gifts": { bg: "desert", night: true, items: [["star", 520, 90, 1.5], ["house", 520, 380, 1.4], ["camel", 220, 380, 1.2], ["palm", 700, 390, 1]] },
   "simeon-baby-jesus": { bg: "palace", items: [["columns", 400, 395, 1.4], ["baby", 400, 300, 1.5], ["lamp", 160, 390, 1]] },
   "jesus-temptation-forty": { bg: "desert", items: [["rocks", 260, 380, 1.8], ["rocks", 560, 385, 1.4], ["sun", 620, 110, 1], ["grass", 400, 392, 1]] },
   "jesus-first-miracle-cana": { bg: "palace", items: [["jar", 220, 390, 1.6], ["jar", 330, 392, 1.4], ["cup", 560, 340, 1.2], ["table", 560, 395, 1.3]] },
   "matthew-tax-collector": { bg: "city", items: [["table", 400, 390, 1.6], ["coins", 360, 320, 1], ["scroll", 470, 325, 0.8], ["palm", 690, 390, 1]] },
   "five-loaves-two-fish": { bg: "hills", items: [["crowd", 400, 380, 1.4], ["basket", 650, 392, 1.1], ["grass", 150, 395, 1.2]] },
-  "boy-five-loaves": { bg: "hills", items: [["basket", 400, 390, 2, false, "full"], ["crowd", 400, 300, 0.8], ["grass", 640, 395, 1.2]] },
+  "boy-five-loaves": { bg: "hills", items: [["crowd", 230, 330, 0.8], ["basket", 520, 392, 1.5, false, "full"], ["grass", 700, 395, 1.2]] },
   "jesus-asleep-boat": { bg: "storm", items: [["boat", 400, 320, 1.5], ["lightning", 640, 160, 1], ["cloud", 200, 90, 1.2], ["cloud", 620, 70, 1]] },
   "nain-widows-son": { bg: "hills", items: [["gate", 420, 380, 1.4], ["crowd", 400, 395, 0.9], ["tree", 680, 390, 1]] },
-  "bartimaeus-roadside": { bg: "desert", items: [["cloak", 380, 385, 1.4], ["staff", 480, 392, 1], ["palm", 160, 390, 1.3], ["palm", 680, 390, 1.1]] },
+  "bartimaeus-roadside": { bg: "desert", items: [["kneeling", 340, 385, 1.2, false, P.robe3], ["cloak", 470, 392, 0.9], ["staff", 560, 392, 1], ["palm", 160, 390, 1.3], ["palm", 690, 390, 1.1]] },
   "lazarus-four-days": { bg: "hills", items: [["tomb", 420, 390, 1.6], ["olive", 160, 390, 1], ["linen", 650, 392, 1]] },
   "mary-perfume-feet": { bg: "palace", night: true, items: [["perfume", 400, 360, 1.8], ["table", 400, 395, 1.4], ["lamp", 600, 340, 1]] },
   "judas-thirty-silver": { bg: "palace", night: true, items: [["coins", 400, 370, 1.6], ["torch", 200, 390, 1.3], ["torch", 620, 390, 1.3]] },
@@ -427,7 +447,7 @@ const RULES: [RegExp, Scene][] = [
 ];
 const DEFAULT_SCENE: Scene = { bg: "desert", items: [["scroll", 400, 300, 1.8], ["lamp", 600, 385, 1.2], ["palm", 160, 390, 1.1], ["star", 620, 100, 0.8]] };
 
-const SKY_PIECES = new Set(["star", "moon", "sun", "cloud", "rays", "whirl", "lightning", "chariot", "handOnWall", "columns", "tower", "cave", "tomb", "furnace", "gate", "wall", "bars", "door", "crowd", "flames"]);
+const SKY_PIECES = new Set(["bird", "star", "moon", "sun", "cloud", "rays", "whirl", "lightning", "chariot", "handOnWall", "columns", "tower", "cave", "tomb", "furnace", "gate", "wall", "bars", "door", "crowd", "flames"]);
 
 export const sceneFor = (key: string | undefined, question: string): Scene =>
   (key && SCENES[key]) || RULES.find(([re]) => re.test(question))?.[1] || DEFAULT_SCENE;
