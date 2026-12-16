@@ -13,6 +13,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "stories"))
 import scenes_lib  # noqa: E402
 import stories as S  # noqa: E402
+import hooks  # noqa: E402
 
 W, H = 1080, 1350
 SERIF = "/usr/share/fonts/truetype/crosextra/Caladea-Bold.ttf"
@@ -97,8 +98,19 @@ def fit(line, d, start, maxlines):
     return f, wrap(line, f, W - 2 * MX, d), size
 
 
+def footer(d, slug, i, mx=MX):
+    """Page count top-left; a pull to the next slide bottom-right (Dec 16: hook all the way through)."""
+    d.text((40, 40), f"{i}/10", font=ImageFont.truetype(SANS_B, 22), fill=(220, 210, 195))
+    t = hooks.tease(slug, i)
+    if t:
+        d.text((W - mx, H - 88), t, font=ImageFont.truetype(SANS_B, 32), fill=GOLD, anchor="ra")
+    else:
+        d.text((W - mx, H - 82), "A new story every day", font=ImageFont.truetype(SANS_B, 24), fill=(200, 190, 175), anchor="ra")
+
+
 def slide(story, i, spec):
     scene, label, line, small = spec
+    line = hooks.line(story["slug"], i, line)
     seed = zlib.crc32(f"{story['slug']}-{i}".encode()) % 10000
     art = scenes_lib.get(scene, seed)
     img = fade(art)
@@ -131,7 +143,7 @@ def slide(story, i, spec):
     if small:
         d.text((MX, y + 22), small, font=f_small, fill=GOLD)
     d.text((MX, H - 82), "GRACE IN A MINUTE", font=f_foot, fill=(200, 190, 175))
-    d.text((W - MX, H - 82), f"{i}/10" + ("   swipe →" if i < 10 else ""), font=f_foot, fill=(200, 190, 175), anchor="ra")
+    footer(d, story["slug"], i)
     if not verse and i < 10:
         d.text((W - 40, 40), "ILLUSTRATION", font=ImageFont.truetype(SANS_B, 20), fill=(220, 210, 195), anchor="ra")
     return img

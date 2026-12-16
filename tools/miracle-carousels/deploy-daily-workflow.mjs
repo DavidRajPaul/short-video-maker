@@ -66,7 +66,7 @@ const ledgerRow = `function row(platform,status,remote_id,remote_url,err){
 const errOf=j=>j?.error?.message??j?.error?.description??(typeof j?.error==='string'?j.error:'')??'';`;
 
 const nodes = [
-  N("Miracle Carousel — 6 PM IST", "n8n-nodes-base.scheduleTrigger", 1.2, { rule: { interval: [{ field: "cronExpression", expression: "0 18 * * *" }] } }, 0, 2),
+  N("Miracle Carousel — 6:45 PM IST", "n8n-nodes-base.scheduleTrigger", 1.2, { rule: { interval: [{ field: "cronExpression", expression: "45 18 * * *" }] } }, 0, 2),
   Object.assign(settingsNode, { id: crypto.randomUUID(), position: pos(1, 2) }),
   N("MC Read Manifest", "n8n-nodes-base.httpRequest", 4.2, { url: "=" + MANIFEST + "?t={{Date.now()}}", options: { response: { response: { responseFormat: "json" } } } }, 2, 2, retry),
   Object.assign(readLedger, { id: crypto.randomUUID(), name: "MC Read Ledger", position: pos(3, 2), alwaysOutputData: true, executeOnce: true }),
@@ -147,7 +147,7 @@ const names = new Set(); for (const n of nodes) { if (names.has(n.name)) throw E
 const C = (...targets) => ({ main: [targets.map(t => ({ node: t, type: "main", index: 0 }))] });
 const C2 = (t, f) => ({ main: [t.map(n => ({ node: n, type: "main", index: 0 })), f.map(n => ({ node: n, type: "main", index: 0 }))] });
 const connections = {
-  "Miracle Carousel — 6 PM IST": C(SETTINGS),
+  "Miracle Carousel — 6:45 PM IST": C(SETTINGS),
   [SETTINGS]: C("MC Read Manifest"),
   "MC Read Manifest": C("MC Read Ledger"),
   "MC Read Ledger": C("MC Pick Story"),
