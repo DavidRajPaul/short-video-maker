@@ -1,0 +1,23 @@
+name: Grace quiz card release (one time)
+on:
+  push:
+    branches: [grace/quiz-christmas-ux-2026-12-16]
+    paths: [.github/workflows/grace-quiz-ux-release.yml]
+permissions:
+  contents: read
+concurrency:
+  group: grace-quiz-ux-release-dec-16
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Guarded quiz card release
+        env:
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+          GRACE_QUIZ_UX_APPLY: quiz-card-2026-12-16
+        run: node integrations/n8n/quiz-ux-release.mjs
