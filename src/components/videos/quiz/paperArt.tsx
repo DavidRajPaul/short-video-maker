@@ -18,6 +18,19 @@ export const P = {
 
 type Piece = (o?: { c?: string; c2?: string }) => React.ReactElement;
 
+/** Small cute face for a paper head of radius r centred at (x, y). */
+const face = (x: number, y: number, r: number, beard = false) => <g>
+  {beard && <path d={`M${x - r} ${y + r * 0.15} Q${x} ${y + r * 1.45} ${x + r} ${y + r * 0.15} Q${x + r * 0.7} ${y + r * 0.95} ${x} ${y + r * 1.05} Q${x - r * 0.7} ${y + r * 0.95} ${x - r} ${y + r * 0.15}Z`} fill={P.dark} opacity={0.5} />}
+  <circle cx={x - r * 0.36} cy={y - r * 0.14} r={r * 0.15} fill="#2a1a10" />
+  <circle cx={x + r * 0.36} cy={y - r * 0.14} r={r * 0.15} fill="#2a1a10" />
+  <circle cx={x - r * 0.31} cy={y - r * 0.2} r={r * 0.05} fill="#fff" />
+  <circle cx={x + r * 0.41} cy={y - r * 0.2} r={r * 0.05} fill="#fff" />
+  <ellipse cx={x} cy={y + r * 0.12} rx={r * 0.12} ry={r * 0.09} fill="#a0603a" />
+  <circle cx={x - r * 0.6} cy={y + r * 0.2} r={r * 0.16} fill="#e98a7a" opacity={0.55} />
+  <circle cx={x + r * 0.6} cy={y + r * 0.2} r={r * 0.16} fill="#e98a7a" opacity={0.55} />
+  <path d={`M${x - r * 0.26} ${y + r * 0.34} Q${x} ${y + r * 0.58} ${x + r * 0.26} ${y + r * 0.34}`} stroke="#5a2a18" strokeWidth={r * 0.1} fill="none" strokeLinecap="round" />
+</g>;
+
 // ---------- People ----------
 const figure: Piece = ({ c = P.robe, c2 = P.cloth } = {}) => <g>
   <path d="M-21 -84 Q-22 -112 0 -114 Q22 -112 21 -84 L24 -66 L-24 -66Z" fill={c2} />
@@ -25,16 +38,18 @@ const figure: Piece = ({ c = P.robe, c2 = P.cloth } = {}) => <g>
   <path d="M-23 -36 L23 -36 L24 -28 L-24 -28Z" fill={P.dark} opacity={0.45} />
   <path d="M-6 -62 L6 -62 L9 0 L-9 0Z" fill="#00000012" />
   <circle cx={0} cy={-86} r={13} fill={P.skin} />
-  <path d="M-13 -84 Q0 -70 13 -84 Q12 -76 0 -72 Q-12 -76 -13 -84Z" fill={P.dark} opacity={0.55} />
+  {face(0, -86, 13, true)}
 </g>;
 const kneeling: Piece = ({ c = P.robe, c2 = P.cloth } = {}) => <g>
   <path d="M-34 0 Q-36 -26 -12 -30 L-8 -56 Q6 -64 18 -54 L26 -20 L30 0Z" fill={c} />
   <circle cx={6} cy={-72} r={13} fill={P.skin} />
+  {face(6, -72, 13)}
   <path d="M-9 -74 Q6 -96 22 -74 L24 -58 Q6 -66 -10 -58Z" fill={c2} />
 </g>;
 const lying: Piece = ({ c = P.robe } = {}) => <g>
   <path d="M-60 0 Q-58 -20 -30 -22 L40 -20 Q54 -18 52 0Z" fill={c} />
   <circle cx={-66} cy={-12} r={12} fill={P.skin} />
+  {face(-66, -12, 12)}
 </g>;
 const crowd: Piece = () => <g>
   {[-90, -60, -30, 0, 30, 60, 90].map((x, i) => <g key={i} transform={`translate(${x} ${i % 2 ? 0 : 6}) scale(${0.55 + (i % 3) * 0.06})`}>
@@ -51,6 +66,7 @@ const baby: Piece = () => <g>
   <ellipse cx={0} cy={-14} rx={34} ry={14} fill={P.cloth} />
   <path d="M-26 -14 Q0 -2 26 -14" stroke={P.sand2} strokeWidth={3} fill="none" />
   <circle cx={30} cy={-18} r={10} fill={P.skin} />
+  {face(30, -18, 10)}
 </g>;
 
 // ---------- Royal & holy objects ----------
@@ -314,6 +330,7 @@ const giant: Piece = () => <g fill={P.sand4}>
   <path d="M-56 -176 L-80 -100 L-64 -96 L-44 -150Z" /><path d="M56 -176 L80 -100 L64 -96 L44 -150Z" />
   <rect x={-50} y={-104} width={100} height={14} fill={P.brown} />
   <circle cx={0} cy={-206} r={24} />
+  {face(0, -204, 22, true)}
   <path d="M-28 -206 Q-26 -242 0 -244 Q26 -242 28 -206Z" fill={P.stone2} />
   <path d="M-4 -244 L4 -244 L2 -262 L-2 -262Z" fill={P.red} />
   <rect x={86} y={-280} width={7} height={280} fill={P.brown} transform="rotate(4)" />

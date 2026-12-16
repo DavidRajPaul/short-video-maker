@@ -59,6 +59,59 @@ const Holly: React.FC<{ style: React.CSSProperties }> = ({ style }) => <svg widt
   {[[34, 34], [40, 40], [30, 42]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={5} fill="#e2a33b" />)}
 </svg>;
 
+/** Cute paper winter scene for the empty space under the card (sits behind the card). */
+const WinterGround: React.FC<{ t: number }> = ({ t }) => {
+  const sway = (i: number, a = 1.6) => Math.sin(t * 1.4 + i) * a;
+  const tree = (x: number, base: number, h: number, i: number) => <g transform={`translate(${x} ${base}) rotate(${sway(i, 1)})`}>
+    <rect x={-8} y={-22} width={16} height={24} fill="#6b3f22" />
+    <path d={`M0 ${-h} L${h * 0.32} ${-h * 0.62} L${h * 0.2} ${-h * 0.62} L${h * 0.42} ${-h * 0.3} L${h * 0.28} ${-h * 0.3} L${h * 0.5} -18 L${-h * 0.5} -18 L${-h * 0.28} ${-h * 0.3} L${-h * 0.42} ${-h * 0.3} L${-h * 0.2} ${-h * 0.62} L${-h * 0.32} ${-h * 0.62}Z`} fill="#2f6b3a" />
+    <path d={`M${-h * 0.4} -24 L${h * 0.42} -26`} stroke="#f6efe4" strokeWidth={7} strokeLinecap="round" opacity={0.9} />
+    {[[-0.18, -0.42], [0.2, -0.5], [-0.28, -0.2], [0.26, -0.24], [0, -0.7]].map(([dx, dy], k) => <circle key={k} cx={dx * h} cy={dy * h} r={6} fill={["#f5c24c", "#e2483d", "#7fc3e8"][k % 3]} opacity={0.6 + 0.4 * Math.abs(Math.sin(t * 2.2 + k + i))} />)}
+    <path d={`M0 ${-h - 14} l5 10 l11 1 l-8 7 l3 11 l-11 -6 l-11 6 l3 -11 l-8 -7 l11 -1Z`} fill="#f5c24c" />
+  </g>;
+  const gift = (x: number, base: number, w: number, h: number, c: string, rib: string, i: number) => <g transform={`translate(${x} ${base}) rotate(${sway(i, 1.2)})`}>
+    <rect x={-w / 2} y={-h} width={w} height={h} rx={4} fill={c} />
+    <rect x={-w / 2 - 4} y={-h - 4} width={w + 8} height={16} rx={4} fill={c} />
+    <rect x={-6} y={-h - 4} width={12} height={h + 4} fill={rib} />
+    <path d={`M0 ${-h - 4} Q-26 ${-h - 30} -24 ${-h - 8}Z M0 ${-h - 4} Q26 ${-h - 30} 24 ${-h - 8}Z`} fill={rib} />
+  </g>;
+  return <svg width={1080} height={1920} style={{ position: "absolute", inset: 0 }}>
+    <defs><filter id="winterDrop"><feDropShadow dx="2" dy="6" stdDeviation="4" floodColor="#3a0508" floodOpacity="0.45" /></filter></defs>
+    <path d="M0 1820 Q200 1784 430 1814 T860 1802 T1080 1808 V1920 H0Z" fill="#f7ede6" filter="url(#winterDrop)" />
+    <path d="M0 1870 Q280 1846 560 1874 T1080 1860 V1920 H0Z" fill="#ffffff" opacity={0.85} />
+    <g filter="url(#winterDrop)">
+      {/* snowman */}
+      <g transform={`translate(170 1904) scale(0.6) rotate(${sway(0, 2)})`}>
+        <circle cx={0} cy={-58} r={62} fill="#fbf7f2" />
+        <circle cx={0} cy={-150} r={46} fill="#fbf7f2" />
+        <circle cx={0} cy={-224} r={36} fill="#fbf7f2" />
+        <path d="M-40 -188 Q0 -170 40 -188 L42 -174 Q0 -156 -42 -174Z" fill="#c62a2f" />
+        <path d="M26 -180 L40 -132 L24 -134 L18 -176Z" fill="#c62a2f" />
+        <rect x={-38} y={-266} width={76} height={10} rx={4} fill="#2b2b33" />
+        <rect x={-26} y={-312} width={52} height={50} rx={6} fill="#2b2b33" />
+        <rect x={-26} y={-276} width={52} height={9} fill="#c62a2f" />
+        <circle cx={-12} cy={-232} r={5} fill="#2a1a10" /><circle cx={12} cy={-232} r={5} fill="#2a1a10" />
+        <path d="M0 -222 L34 -214 L0 -210Z" fill="#ef8a2c" />
+        <path d="M-14 -206 Q0 -196 14 -206" stroke="#2a1a10" strokeWidth={4} fill="none" strokeLinecap="round" />
+        <circle cx={-20} cy={-216} r={6} fill="#f2998c" opacity={0.6} /><circle cx={20} cy={-216} r={6} fill="#f2998c" opacity={0.6} />
+        {[-160, -136, -76, -46].map(y => <circle key={y} cx={0} cy={y} r={6} fill="#2a1a10" />)}
+        <path d={`M-42 -160 L-100 ${-200 + sway(3, 8)} M-74 ${-184 + sway(3, 4)} L-92 ${-212 + sway(3, 8)}`} stroke="#6b3f22" strokeWidth={6} strokeLinecap="round" />
+        <path d={`M42 -160 L100 ${-196 - sway(4, 8)}`} stroke="#6b3f22" strokeWidth={6} strokeLinecap="round" />
+      </g>
+      {tree(390, 1896, 115, 1)}
+      {gift(470, 1900, 54, 42, "#2f6b3a", "#f5c24c", 2)}
+      {gift(528, 1902, 42, 32, "#f5c24c", "#c62a2f", 3)}
+      {tree(720, 1890, 140, 4)}
+      {gift(815, 1900, 50, 40, "#3c5fa8", "#f6efe4", 5)}
+      {/* candy cane */}
+      <g transform={`translate(930 1900) scale(0.75) rotate(${sway(6, 2)})`}>
+        <path d="M0 0 L0 -110 Q0 -140 26 -140 Q52 -140 52 -112" stroke="#fbf7f2" strokeWidth={16} fill="none" strokeLinecap="round" />
+        <path d="M0 0 L0 -110 Q0 -140 26 -140 Q52 -140 52 -112" stroke="#c62a2f" strokeWidth={16} fill="none" strokeLinecap="round" strokeDasharray="14 14" />
+      </g>
+    </g>
+  </svg>;
+};
+
 const ChristmasBackdrop: React.FC<{ t: number }> = ({ t }) => <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 38%,#c41a25 0%,#a1121c 45%,#6c0911 100%)" }}>
   {Array.from({ length: 16 }, (_, i) => {
     const x = (i * 331 + 90) % 1080, y = (i * 517 + 140) % 1900, r = 26 + (i % 4) * 16;
@@ -70,8 +123,8 @@ const ChristmasBackdrop: React.FC<{ t: number }> = ({ t }) => <AbsoluteFill styl
       const y = ((i * 317 + 73 + t * (22 + (i % 5) * 7)) % 1960) - 20;
       return <circle key={i} cx={x} cy={y} r={2 + (i % 4)} fill="#fff8ee" opacity={0.3 + (i % 4) * 0.12} />;
     })}
-    <path d="M0 1800 Q270 1740 560 1806 T1080 1780 V1920 H0Z" fill="#f3e6df" opacity={0.95} />
   </svg>
+  <WinterGround t={t} />
   <Garland t={t} />
   <Garland t={t} flip />
   <Bauble x={62} len={200} t={t} i={0} />
