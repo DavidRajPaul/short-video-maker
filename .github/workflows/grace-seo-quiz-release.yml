@@ -1,0 +1,27 @@
+name: Grace SEO quiz canary (one time)
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths: ['.github/workflows/grace-seo-quiz-release.yml']
+permissions:
+  contents: read
+concurrency:
+  group: grace-seo-quiz-canary-dec-15
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'grace/seo-fail-open-2026-12-15' && github.event.before == 'dfb1c51a5edef1a03df1746eda7d71fb33282b9a'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test integrations/n8n/grace-seo-fail-open.test.mjs
+      - name: Guarded quiz metadata-only release
+        env:
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+          GRACE_SEO_APPLY: quiz-canary-2026-12-15
+        run: node integrations/n8n/grace-seo-quiz-release.mjs
