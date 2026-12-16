@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "platform": "instagram",
+  "mode": "preview",
+  "publishEnabled": false,
+  "timezone": "Asia/Kolkata",
+  "schedule": {
+    "anchorDate": "2026-12-16",
+    "intervalDays": 2,
+    "prepareAt": "06:00",
+    "publishAt": "12:00"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1350,
+    "slides": 7,
+    "mime": "image/jpeg"
+  },
+  "artDirection": "Original warm cinematic painterly biblical illustration, historically plausible first-century Galilee; Jesus Middle Eastern Jewish man, dark wavy hair, short beard, undyed linen tunic and muted blue mantle; Mary mature Middle Eastern Jewish woman, cream head covering and muted rose robe. Consistent faces, wardrobe and locations throughout an episode; no embedded lettering, no logos, no contemporary objects, no gratuitous glowing effects; reserve lower third for typography. Actual logo and typography applied separately.",
+  "episodes": [
+    {
+      "id": "miracles-001",
+      "number": 1,
+      "title": "Water into Wine",
+      "scripture": "John 2:1–11",
+      "translation": "KJV",
+      "slides": [
+        {
+          "index": 1,
+          "heading": "Jesus' first miracle",
+          "body": "It happened at a wedding in Cana.",
+          "reference": "John 2:1–11",
+          "scene": "Wide wedding courtyard, Jesus among guests, warm afternoon light, open dark space below for typography."
+        },
+        {
+          "index": 2,
+          "heading": "A wedding in Cana",
+          "body": "Jesus, His mother and His disciples were invited to the celebration.",
+          "reference": "John 2:1–2",
+          "scene": "First-century Galilean stone courtyard, modest joyful wedding gathering, Jesus and Mary, linen garments."
+        },
+        {
+          "index": 3,
+          "heading": "The wine ran out",
+          "body": "Mary told Jesus about the need.",
+          "reference": "John 2:3–4",
+          "scene": "Mary quietly speaks with Jesus near an empty serving vessel; concerned but composed expressions."
+        },
+        {
+          "index": 4,
+          "heading": "Listen to Him",
+          "body": "“Whatsoever he saith unto you, do it.”",
+          "reference": "John 2:5",
+          "scene": "Mary addresses two servants, Jesus nearby, respectful attentive faces."
+        },
+        {
+          "index": 5,
+          "heading": "Six stone waterpots",
+          "body": "Jesus told the servants to fill the pots with water. They filled them to the brim.",
+          "reference": "John 2:6–7",
+          "scene": "Exactly six large stone waterpots in a courtyard, servants pouring water, no additional jars."
+        },
+        {
+          "index": 6,
+          "heading": "Water became wine",
+          "body": "The ruler of the feast tasted the wine and marvelled that the good wine had been kept until now.",
+          "reference": "John 2:8–10",
+          "scene": "Servant offers a cup to the ruler of the feast, surprised expression, subtle deep ruby wine, no magical effects."
+        },
+        {
+          "index": 7,
+          "heading": "His glory was revealed",
+          "body": "His disciples believed in Him. What does trusting Jesus look like in your life today?",
+          "reference": "John 2:11",
+          "scene": "Jesus with disciples in quiet warm light, hopeful reflective mood, ample space for reflection."
+        }
+      ],
+      "caption": "Jesus' first miracle happened at a wedding in Cana. When the wine ran out, Jesus turned water into wine and revealed His glory. His disciples believed in Him. What does trusting Jesus look like in your life today? 📖 John 2:1–11. Save this Bible story for your next Bible study. Follow @graceinaminutetv for the miracles of Jesus, one story at a time. #MiraclesOfJesus #BibleStories #JesusChrist #ChristianFaith #GraceInAMinute",
+      "next": "Jesus heals a royal official's son",
+      "status": "draft"
+    }
+  ],
+  "candidateSequence": [
+    {
+      "number": 2,
+      "scripture": "John 4:46–54",
+      "title": "Royal official’s son",
+      "status": "candidate-needs-review"
+    },
+    {
+      "number": 3,
+      "scripture": "Luke 5:1–11",
+      "title": "Miraculous catch of fish",
+      "status": "candidate-needs-review"
+    },
+    {
+      "number": 4,
+      "scripture": "Mark 1:21–28",
+      "title": "Man with an unclean spirit",
+      "status": "candidate-needs-review"
+    },
+    {
+      "number": 5,
+      "scripture": "Luke 4:38–39",
+      "title": "Peter’s mother-in-law",
+      "status": "candidate-needs-review"
+    },
+    {
+      "number": 6,
+      "scripture": "Mark 1:40–45",
+      "title": "Cleansing a leper",
+      "status": "candidate-needs-review"
+    },
+    {
+      "number": 7,
+      "scripture": "Mark 2:1–12",
+      "title": "Healing a paralysed man",
+      "status": "candidate-needs-review"
+    },
+    {
+      "number": 8,
+      "scripture": "John 5:1–15",
+      "title": "Healing at Bethesda",
+      "status": "candidate-needs-review"
+    },
+    {
+      "number": 9,
+      "scripture": "Mark 3:1–6",
+      "title": "Withered hand",
+      "status": "candidate-needs-review"
+    },
+    {
+      "number": 10,
+      "scripture": "Matthew 8:5–13",
+      "title": "Centurion’s servant",
+      "status": "candidate-needs-review"
+    }
+  ]
+}
