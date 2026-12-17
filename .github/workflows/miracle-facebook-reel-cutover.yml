@@ -1,0 +1,22 @@
+name: Publish Miracle Story Facebook Reel format
+on:
+  push:
+    branches: [grace/miracle-facebook-reel-2026-12-17]
+    paths: [.github/workflows/miracle-facebook-reel-cutover.yml]
+permissions:
+  contents: read
+concurrency:
+  group: miracle-facebook-reel-cutover
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node --check tools/miracle-carousels/publish-facebook-reel-format.mjs
+      - run: node tools/miracle-carousels/publish-facebook-reel-format.mjs
+        env:
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
