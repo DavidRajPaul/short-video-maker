@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+const base='https://meetdavidraj7.n8n-wsk.com/api/v1/workflows/U42EdDDy0KfSh6Te';
+const page='1106897059166536', graph='https://graph.facebook.com/v25.0';
+const tok="={{$('PUBLISHER SETTINGS - EDIT CLOUDINARY HERE').first().json.publisherSettings.metaAccessToken}}";
+const story="$('MC Story').first().json.story";
+const active=w=>w.activeVersionId??w.activeVersion?.versionId;
+const call=async(method,suffix='',body)=>{
+ const r=await fetch(base+suffix,{method,headers:{'X-N8N-API-KEY':process.env.N8N_API_KEY,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
+ if(!r.ok)throw Error('n8n '+method+' '+suffix+' HTTP '+r.status);
+ return r.json();
+};
+const slot=n=>n.startsWith('MC FB ')&&n!=='MC FB Go?';
+const form=a=>({parameters:a.map(([name,value])=>({name,value}))});
+const wire=(...names)=>names.map(node=>({node,type:'main',index:0}));
+const build=w=>{
+ const {name,settings}=w, old=w.nodes;
+ assert.match(name,/^Grace In A Minute \| Miracle Story Carousels \(daily\)$/);
+ assert.equal(settings.timezone,'Asia/Kolkata');
+ const nodes=structuredClone(old.filter(n=>!slot(n.name))), connections=structuredClone(w.connections);
+ const required=n=>{const a=nodes.find(x=>x.name===n);assert.ok(a,n);return a;};
+ const replace=(n,from,to)=>{let p=required(n).parameters;assert.equal(p.jsCode.split(from).length,2,n+': '+from);p.jsCode=p.jsCode.replace(from,to);};
+ for(const n of ['MC FB Slides','MC FB Upload Photo','MC FB Check Photos','MC FB Photos OK?','MC FB Post','MC FB Outcome'])assert.ok(old.some(x=>x.name===n));
+ replace('MC Pick Story','facebook_album:true','facebook_reel:true');
+ replace('MC Pick Story',"ON.facebook_album&&!has(story.contentId,'facebook_album')","ON.facebook_reel&&!has(story.contentId,'facebook_album')&&!has(story.contentId,'facebook_reel')");
+ replace('MC Build Claims',"add('facebook_album')","add('facebook_reel')");
+ assert.match(required('MC Pick Story').parameters.jsCode,/if\(!approved\)return/);
+ for(const n of Object.keys(connections))if(slot(n))delete connections[n];
+ const link=(n,...ns)=>{connections[n]={main:[wire(...ns)]};};
+ const branch=(n,yes,no)=>{connections[n]={main:[wire(yes),wire(no)]};};
+ const add=(n,t,v,p,col,extra={})=>nodes.push({id:randomUUID(),name:n,type:'n8n-nodes-base.'+t,typeVersion:v,parameters:p,position:[col*260,400],...extra});
+ const req=(n,url,method,col,extra)=>add(n,'httpRequest',4.2,{url,method,options:{timeout:120000,...(n==='MC FB Upload Reel'?{response:{response:{responseFormat:'json'}}}:{})},...extra},col,{onError:'continueRegularOutput'});
+ const query=a=>({sendQuery:true,queryParameters:form([['access_token',tok],...a])});
+ const cond=(n,expression,col)=>add(n,'if',2,{conditions:{options:{caseSensitive:true,leftValue:'',typeValidation:'strict'},conditions:[{id:randomUUID(),leftValue:expression,rightValue:'',operator:{type:'boolean',operation:'true',singleValue:true}}],combinator:'and'},options:{}},col);
+ const code=(n,js,col)=>{new Function(js);add(n,'code',2,{jsCode:js},col);};
+ const start='MC FB Start Reel',up='MC FB Upload Reel',finish='MC FB Finish Reel', outcome='MC FB Reel Outcome';
+ const vid="$('MC FB Start Reel').first().json.video_id";
+ req(start,graph+'/'+page+'/video_reels','POST',9,query([['upload_phase','start']]));
+ cond('MC FB Has Reel ID?', "={{ /^[0-9]+$/.test(String($json.video_id ?? '')) }}",10);
+ req(up,'={{ "https://rupload.facebook.com/video-upload/v25.0/" + $json.video_id }}','POST',11,{sendHeaders:true,headerParameters:form([['Authorization',tok.replace('={{','={{ "OAuth " + (').replace('}}',') }}')],['file_url','={{'+story+'.short}}']])});
+ cond('MC FB Upload OK?', '={{ $json.success === true }}',12);
+ req(finish,graph+'/'+page+'/video_reels','POST',13,query([['upload_phase','finish'],['video_id','={{'+vid+'}}'],['video_state','PUBLISHED'],['description','={{'+story+'.caption}}'],['title','={{'+story+'.title}}']]));
+ cond('MC FB Finish OK?', '={{ $json.success === true }}',14);
+ add('MC FB Allow Processing','wait',1.1,{resume:'timeInterval',amount:30,unit:'seconds'},15,{webhookId:randomUUID()});
+ req('MC FB Read Reel Status','={{ "'+graph+'/" + '+vid+' }}','GET',16,query([['fields','status']]));
+ code(outcome,`const j=$input.first().json;
+const id=String(${vid}??'');
+const st=$('MC Story').first().json;
+const published=j.status?.video_status==='ready' && j.status?.publishing_phase?.status==='complete';
+const status=published?'published':'failed';
+const why=j.status?.publishing_phase?.status==='error'?'Facebook reported a publishing error':$('MC FB Read Reel Status').isExecuted?'Facebook Reel not verified after status check; check Page before retry':'Facebook did not confirm this Reel step; check Page before retry';
+return [{json:{platform:'facebook_reel',status,ledger:{event_id:$execution.id+'-'+status+'-facebook_reel',content_id:st.story.contentId,content_type:'miracle_carousel',platform:'facebook_reel',status,remote_id:id,remote_url:published?'https://www.facebook.com/reel/'+id:'',attempted_at_utc:st.utc,completed_at_utc:new Date().toISOString(),error_code:published?'':'reel_unverified',error_message:published?'':why,attempt_number:'1',source_workflow:'GraceMiracleCarousel'}}}];`,17);
+ connections['MC FB Go?']={main:[wire(start),[]]};
+ link(start,'MC FB Has Reel ID?');branch('MC FB Has Reel ID?',up,outcome);
+ link(up,'MC FB Upload OK?');branch('MC FB Upload OK?',finish,outcome);
+ link(finish,'MC FB Finish OK?');branch('MC FB Finish OK?','MC FB Allow Processing',outcome);
+ link('MC FB Allow Processing','MC FB Read Reel Status');link('MC FB Read Reel Status',outcome);
+ link(outcome,'MC Record Outcome','MC Failed?');
+ const names=new Set(nodes.map(n=>n.name));assert.equal(names.size,nodes.length);
+ for(const [from,c] of Object.entries(connections)){assert.ok(names.has(from),from);for(const o of c.main)for(const t of o)assert.ok(names.has(t.node),t.node);}
+ for(const n of old.filter(n=>!slot(n.name)&&!['MC Pick Story','MC Build Claims'].includes(n.name)))assert.deepEqual(required(n.name),n);
+ for(const [n,c] of Object.entries(w.connections))if(!slot(n)&&n!=='MC FB Go?')assert.deepEqual(connections[n],c);
+ for(const n of nodes.filter(n=>slot(n.name)))assert.ok(!n.retryOnFail,'Do not blindly repeat Facebook writes');
+ return {name,nodes,connections,settings,...(w.staticData==null?{}:{staticData:w.staticData})};
+};
+assert.ok(process.env.N8N_API_KEY,'Existing n8n deployment secret required');
+const before=await call('GET');
+assert.ok(before.active&&active(before)&&active(before)===before.versionId,'Stop: inactive workflow or unpublished edits exist');
+const body=build(before);
+console.log('Scoped checks passed; rollback version '+before.versionId);
+const last=await call('GET');assert.equal(last.versionId,before.versionId);assert.equal(active(last),before.versionId);
+const saved=await call('PUT','',body);
+assert.ok(saved.versionId&&saved.versionId!==before.versionId,'No new version saved');
+const draft=await call('GET');assert.equal(draft.versionId,saved.versionId);
+assert.deepEqual(draft.connections,body.connections);
+assert.ok(draft.nodes.some(n=>n.name==='MC FB Finish Reel'));
+try {
+ await call('POST','/activate',{versionId:saved.versionId});
+ const back=await call('GET');
+ assert.ok(back.active);assert.equal(active(back),saved.versionId);
+ assert.ok(back.nodes.some(n=>n.name==='MC FB Finish Reel'));
+ console.log('Published and verified version '+saved.versionId+'; schedule remains 18:45 IST. No story executed.');
+} catch(e){
+ const back=await call('GET');
+ if(active(back)===saved.versionId||!back.active){await call('POST','/activate',{versionId:before.versionId});const rollback=await call('GET');assert.equal(active(rollback),before.versionId);}
+ throw e;
+}
