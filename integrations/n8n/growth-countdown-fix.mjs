@@ -3,7 +3,8 @@
 // 2) Keyword-rich title, description and tags for every countdown post (YouTube, Facebook, Instagram share one input).
 import {randomUUID} from "node:crypto";
 export const MARK_RETRY="grace-growth countdown-render-retry v1";
-export const MARK_SEO="grace-growth countdown-seo v1";
+export const MARK_SEO="grace-growth countdown-seo v2";
+export const MARK_SEO_V1="grace-growth countdown-seo v1";
 export const BUILD="Build Shared Publisher Input - VALIDATION ONLY";
 export const SEO="SEO Countdown Metadata";
 export const READY="Quiz Render Ready?";
@@ -23,7 +24,7 @@ const out = JSON.parse(JSON.stringify($input.first().json));
 const p = out.publisherInput;
 if (!p || typeof p !== 'object') return [{ json: out }];
 const oldTitle = String(p.title || '');
-const oldDesc = String(p.description || '');
+const oldDesc = String(p.description || '').replace(/\\\\n/g, '\\n');
 const m = oldTitle.match(/(\\d+)\\s+Days?\\s+(?:to|until)\\s+(Christmas Eve|Christmas|Birth of Christ)/i);
 const lines = oldDesc.split('\\n');
 const lead = (lines[0] || '').replace(/#[\\p{L}\\p{N}_]+/gu, '').replace(/\\s+/g, ' ').trim();

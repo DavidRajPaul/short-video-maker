@@ -17,4 +17,3 @@ jobs:
       - run: node integrations/n8n/growth-countdown-watch.mjs
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
-          GRACE_RETRY: approved-2026-12-18-repost-countdown-2
