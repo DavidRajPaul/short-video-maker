@@ -45,7 +45,9 @@ export const CHRISTMAS_TRACKS = [
 ] as const;
 
 export function selectChristmasTrack(card: ChristmasCard) {
-  if (card.mode === "christmas_day" || card.emphasis === "Birth of Christ") return CHRISTMAS_TRACKS[2];
+  // Silent Night only on Christmas Day: its download from incompetech kept failing (Dec 18 countdown missed),
+  // so countdown days use the two tracks that download reliably.
+  if (card.mode === "christmas_day") return CHRISTMAS_TRACKS[2];
   if (card.mode === "finale") return CHRISTMAS_TRACKS[0];
   return card.colorway === "green" ? CHRISTMAS_TRACKS[1] : CHRISTMAS_TRACKS[0];
 }
@@ -59,10 +61,17 @@ export async function ensureChristmasMusic(config: Config, card: ChristmasCard) 
     const url = "https://incompetech.com/music/royalty-free/mp3-royaltyfree/" + encodeURIComponent(track.filename);
     let response: Response | undefined;
     for (let attempt = 0; attempt < 4; attempt++) {
-      response = await fetch(url, {
-        signal: AbortSignal.timeout(30000),
-        headers: { "User-Agent": "GraceInAMinuteChristmasRenderer/1.0" },
-      });
+      try {
+        response = await fetch(url, {
+          signal: AbortSignal.timeout(60000),
+          headers: { "User-Agent": "GraceInAMinuteChristmasRenderer/1.0" },
+        });
+      } catch (error) {
+        // Network errors ("fetch failed", timeouts) used to fail the render at once. Retry them too.
+        if (attempt === 3) throw new Error("Christmas music unavailable: " + track.key + " (" + (error instanceof Error ? error.message : String(error)) + ")");
+        await new Promise((resolve) => setTimeout(resolve, 3000 * 2 ** attempt));
+        continue;
+      }
       if (response.ok) break;
       if (![429, 502, 503, 504].includes(response.status) || attempt === 3) {
         throw new Error("Christmas music unavailable: " + track.key + " (HTTP " + response.status + ")");
