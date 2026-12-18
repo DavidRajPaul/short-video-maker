@@ -26,13 +26,16 @@ const publish=(id,versionId)=>api("workflows/"+id+"/publish","POST",{versionId})
 const activeGraph=w=>{if(!w.activeVersion?.nodes||w.activeVersion.versionId!==w.activeVersionId)throw Error("Published graph cannot be proven");return graph(w.activeVersion);};
 const log=o=>console.log(JSON.stringify(o));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const started=Date.parse("2026-12-18T07:50:00Z");{const a=((await api("executions?workflowId="+DAILY+"&limit=4")).data||[]),b=((await api("executions?workflowId="+CHILD+"&limit=4")).data||[]);log({latestDaily:a.map(k=>({id:k.id,status:k.status,mode:k.mode,retryOf:k.retryOf??null,retrySuccessId:k.retrySuccessId??null,startedAt:k.startedAt,createdAt:k.createdAt??null,stoppedAt:k.stoppedAt})),latestChild:b.map(k=>({id:k.id,status:k.status,startedAt:k.startedAt,stoppedAt:k.stoppedAt}))});}
-for(let i=0;i<40;i++){
+const started=Date.parse("2026-12-18T07:50:00Z");
+const RETRY=process.env.GRACE_RETRY==="approved-2026-12-18-repost-countdown-2";
+let retryErr=null;
+if(RETRY){fetch(base+"executions/"+FAILED_EXEC+"/retry",{method:"POST",headers:{"X-N8N-API-KEY":key,"Content-Type":"application/json"},body:JSON.stringify({loadWorkflow:true}),signal:AbortSignal.timeout(1500000)}).then(async r=>{let j={};try{j=await r.json();}catch{}log({retryHttp:r.status,retryExec:j.id??null,retryStatus:j.status??null,msg:red(j.message)});}).catch(e=>{retryErr=red(e.message);log({retryFetchError:retryErr});});log({retryRequested:true});await sleep(20000);}{const a=((await api("executions?workflowId="+DAILY+"&limit=4")).data||[]),b=((await api("executions?workflowId="+CHILD+"&limit=4")).data||[]);log({latestDaily:a.map(k=>({id:k.id,status:k.status,mode:k.mode,retryOf:k.retryOf??null,retrySuccessId:k.retrySuccessId??null,startedAt:k.startedAt,createdAt:k.createdAt??null,stoppedAt:k.stoppedAt})),latestChild:b.map(k=>({id:k.id,status:k.status,startedAt:k.startedAt,stoppedAt:k.stoppedAt}))});}
+for(let i=0;i<50;i++){
   const d=((await api("executions?workflowId="+DAILY+"&limit=5")).data||[]).filter(k=>Date.parse(k.startedAt)>=started);
   const c=((await api("executions?workflowId="+CHILD+"&limit=10")).data||[]).filter(k=>Date.parse(k.startedAt)>=started);
   const busy=[...d,...c].some(k=>["running","waiting","new"].includes(k.status)||!k.stoppedAt);
   log({daily:d.map(k=>({id:k.id,status:k.status,mode:k.mode,retryOf:k.retryOf??null,startedAt:k.startedAt,stoppedAt:k.stoppedAt})),child:c.map(k=>({id:k.id,status:k.status,startedAt:k.startedAt,stoppedAt:k.stoppedAt}))});
-  if(!busy)break;await sleep(30000);
+  const seen=c.length>0;if(seen&&!busy)break;if(!RETRY&&!busy)break;await sleep(30000);
 }
 const mine=((await api("executions?workflowId="+CHILD+"&limit=10")).data||[]).filter(k=>Date.parse(k.startedAt)>=started);
 const linkRe=/https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be|facebook\.com|fb\.watch|instagram\.com)\/[^\s"'<>\\]+/g;

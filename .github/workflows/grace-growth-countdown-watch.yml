@@ -9,7 +9,7 @@ concurrency: {group: grace-n8n-release, cancel-in-progress: false}
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,3 +17,4 @@ jobs:
       - run: node integrations/n8n/growth-countdown-watch.mjs
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+          GRACE_RETRY: approved-2026-12-18-repost-countdown-2
