@@ -1,0 +1,22 @@
+name: Miracle Facebook Reel status check fix
+on:
+  push:
+    branches: [grace/miracle-reel-fix-2026-12-18]
+    paths: [tools/miracle-carousels/fix-facebook-reel-status-check.mjs]
+permissions:
+  contents: read
+concurrency:
+  group: miracle-facebook-reel-cutover
+  cancel-in-progress: false
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node --check tools/miracle-carousels/fix-facebook-reel-status-check.mjs
+      - run: node tools/miracle-carousels/fix-facebook-reel-status-check.mjs
+        env:
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
