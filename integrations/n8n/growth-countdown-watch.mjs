@@ -1,4 +1,4 @@
-// Read-only: watches the re-run of the Dec 18 countdown and prints its status and public post links.
+// Read-only: watches the re-run of the Dec 18 countdown and prints its status and public post links. (Dec 18 08:30 check)
 // Read-only: watches the re-run of the Dec 18 countdown and prints its status and public post links.
 import {createHash} from "node:crypto";
 import {patchCountdown,FAILED_IF,PREP,WAIT,SEO,MARK_RETRY,MARK_SEO} from "./growth-countdown-fix.mjs";
