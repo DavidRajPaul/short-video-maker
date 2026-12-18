@@ -16,6 +16,22 @@ While the MCP server can be used with an AI Agent (like n8n) the REST endpoints 
 
 You can find example n8n workflows created with the REST/MCP server [in this repository](https://github.com/gyoridavid/ai_agents_az/tree/main/episode_7).
 
+## Grace In A Minute: Small Moments image style
+
+Small Moments is a secular, image-first series about everyday effort, setbacks, kindness and growth. The visual benchmark is **“Wobbling counts, too.”**: a grey-haired South Indian mother balances on a bicycle just as her adult daughter lets go of the saddle. The gesture and expression tell the story before the words do. Use this as a style reference, not a composition to repeat.
+
+- **Illustration:** Draw one recognizable human moment as a rough 2D coloured-pencil sketch. Keep the warm paper grain, overlapping strokes and hatching, loose outlines, and intentionally unfinished edges. Vary people, places, viewpoints and conflicts. Use bodily gestures and a few specific details to tell the story; avoid photorealism, polished 3D, religious imagery, prayers, and generic motivational symbols.
+- **Composition:** Start with a 4:5 portrait master (1080 × 1350 px). The main action and expressions should read at phone size and survive a centered square crop. Reserve a calm patch of light paper in the upper middle for the line; do not cover faces or the gesture that explains the scene. If adapting to 9:16 video, make a separate layout and preview it with platform controls visible.
+- **Typography:** Use [Kalam Bold (700)](https://github.com/itfoundry/kalam) for English, in dark indigo (e.g. `#28234F`) on a light patch. Set one short line of about 3–7 words in sentence case, around 38 px on the 1080 px master as a starting point; adjust for phone readability without making the words the focal point. Keep it comfortably inside the centered square and off the outer edges. Generate the art without text, then typeset with the [actual font file](https://github.com/google/fonts/tree/main/ofl/kalam), not lettering synthesized by the image model. No headline bars, outlines, all caps or drop shadows.
+- **Writing and sources:** Start from a human moment, not a quote to illustrate literally. Books can inspire the idea. Verify exact quotes in the original work and credit the author and title in the caption; use a public-domain or otherwise cleared excerpt. An original or adapted line is not a direct quote and should not be attributed as one.
+- **Choose the moment before writing the headline.** Describe the intended action in one sentence: who makes the choice, what they do, and why. Show the choice or contrast, not just its result. For receiving help, show one person offering and the other accepting, not handing off a burden. For making time for joy, show someone setting aside a task to join the puddle play, not just jumping. For choosing to slow down, show a child stopping and turning back to wait for Grandpa, not just walking beside him.
+- **Check the picture and words together.** At phone size, cover the text and describe who does what and why in one sentence. Then uncover the headline and compare that reading with the headline and caption. The same person should make the same choice for the same reason; avoid wording that flips who offers, receives, or decides. Prefer one concrete reading. If the reason or choice is still unclear, revise the gesture, the scene, or the line, or hold the image. A caption cannot rescue a scene that does not show the intended choice.
+- **Mandatory preflight for every image:** Prepare 14 distinct images per batch. An image advances only after all four checks below pass:
+  1. **Source and ownership.** Start from researched inspiration. Record the title, author, source link or edition/page, whether the line is an exact quote, a paraphrase, or original, and its public-domain or permission status as applicable. Do not copy source artwork or falsely attribute a line. Credit genuine quotations in the caption.
+  2. **Blind read and copy.** Give a reviewer who has not seen the brief 1–2 seconds at phone size, with the words covered. Ask who acts, what they visibly do, what choice they make, and what that choice makes the viewer feel. The small line must fit that read and keep the same point of view. Reject vague lines, lines that sound like orders, and wording that could reverse the intended meaning. The caption must describe the final rendered scene, not explain away what is missing.
+  3. **Anatomy, objects and safety.** Inspect at 100%: every foreground figure and obvious background figure. Count visible arms and hands, check plausible fingers and limbs, and distinguish deliberate occlusion from extra, missing, or merged anatomy. Reject merged figures, body–object or clothing artifacts, and impossible contact with props. Verify requested in-scene text (e.g. `ABC`) is actually readable and correct. Keep the image family-safe: no obscene, sexualized, or graphic imagery.
+  4. **Type, crop and stop gate.** Verify spelling and punctuation of the manually typeset line, phone readability, and the centered square crop. Repeat all four checks after any regeneration. Hold anything unclear or failed until it passes; never fall back to an older broken render or a substitute post. Keep publishing off until the batch is approved. This guide does not enable a workflow or schedule posts.
+
 # TOC
 
 ## Getting started
@@ -35,6 +51,7 @@ You can find example n8n workflows created with the REST/MCP server [in this rep
 
 ## Info
 
+- [Small Moments image style](#grace-in-a-minute-small-moments-image-style)
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Limitations](#limitations)
