@@ -25,3 +25,5 @@ if(reels.j.error)console.log('REELS ERROR',JSON.stringify(reels.j.error).slice(0
 const vids=await g('/'+page+'/videos',{fields:'id,created_time,title,published,permalink_url',since:String(since),limit:'25'});
 for(const x of vids.j.data??[])console.log('VIDEO-LIST',x.id,x.created_time,x.published,(x.title||'').slice(0,60),x.permalink_url??'');
 if(vids.j.error)console.log('VIDEOS ERROR',JSON.stringify(vids.j.error).slice(0,300));
+const ig=await g('/18079294895774922',{fields:'id,media_type,timestamp,permalink,children{id}'});
+console.log('IG',ig.http,JSON.stringify({id:ig.j.id,type:ig.j.media_type,ts:ig.j.timestamp,link:ig.j.permalink,slides:ig.j.children?.data?.length,err:ig.j.error?.message}));
