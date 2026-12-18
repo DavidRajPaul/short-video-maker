@@ -53,16 +53,26 @@ export function selectChristmasTrack(card: ChristmasCard) {
 
 const MIN_MUSIC_BYTES = 50000;
 const MAX_MUSIC_BYTES = 20000000;
-// Byte-pinned copy of the same recording (ISRC USUAN1100075).
-// Catalog and license: https://commons.wikimedia.org/wiki/File:Silent_Night_(ISRC_USUAN1100075).mp3
-const SILENT_NIGHT_MIRROR = {
-  url: "https://upload.wikimedia.org/wikipedia/commons/0/0f/Silent_Night_%28ISRC_USUAN1100075%29.mp3",
-  sha256: "4303f2a73ffd4e872503eb0898f62d7d0b9f1f15c783fcb3495e01c7383b6c00",
-};
+// Byte-pinned alternate sources: the same Kevin MacLeod recordings and ISRCs as the direct catalog.
+// Wikimedia Commons file pages list provenance and checksums; creator's catalog licenses these recordings CC BY 4.0.
+const CHRISTMAS_MUSIC_MIRRORS = {
+  "deck-the-halls": {
+    url: "https://upload.wikimedia.org/wikipedia/commons/6/64/Deck_the_Halls_B_%28ISRC_USUAN1100368%29.mp3",
+    sha256: "8c6bf086410083192ef3988910d116bad3d8910eab05e9500084db906e023161",
+  },
+  "jingle-bells": {
+    url: "https://upload.wikimedia.org/wikipedia/commons/4/4d/Jingle_Bells_%28ISRC_USUAN1100187%29.mp3",
+    sha256: "cb029b223a6e42c60714263616a1400f1a81141e298c29c7b20895030cba843b",
+  },
+  "silent-night": {
+    url: "https://upload.wikimedia.org/wikipedia/commons/0/0f/Silent_Night_%28ISRC_USUAN1100075%29.mp3",
+    sha256: "4303f2a73ffd4e872503eb0898f62d7d0b9f1f15c783fcb3495e01c7383b6c00",
+  },
+} as const satisfies Record<(typeof CHRISTMAS_TRACKS)[number]["key"], { url: string; sha256: string }>;
 
 async function downloadMusic(url: string, trackKey: string, sha256?: string): Promise<Buffer> {
   const response = await fetch(url, {
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(sha256 ? 35000 : 20000),
     redirect: sha256 ? "error" : "follow",
     headers: { "User-Agent": "GraceInAMinuteChristmasRenderer/1.1 (licensed seasonal audio)" },
   });
@@ -91,9 +101,7 @@ export async function ensureChristmasMusic(config: Config, card: ChristmasCard) 
     const primary = "https://incompetech.com/music/royalty-free/mp3-royaltyfree/" + encodeURIComponent(track.filename);
     let bytes: Buffer | undefined;
     let lastError: unknown;
-    const attempts: { url: string; sha256?: string }[] = track.key === "silent-night"
-      ? [{ url: primary }, SILENT_NIGHT_MIRROR]
-      : [{ url: primary }, { url: primary }, { url: primary }, { url: primary }];
+    const attempts: { url: string; sha256?: string }[] = [{ url: primary }, CHRISTMAS_MUSIC_MIRRORS[track.key]];
     for (const source of attempts) {
       try {
         bytes = await downloadMusic(source.url, track.key, source.sha256);
