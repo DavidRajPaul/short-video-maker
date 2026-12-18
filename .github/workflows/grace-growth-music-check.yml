@@ -11,8 +11,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: |
-          for f in "Deck%20the%20Halls%20B.mp3" "Jingle%20Bells.mp3" "Silent%20Night.mp3"; do
-            curl -s -o /dev/null -m 30 -w "$f http=%{http_code} size=%{size_download} time=%{time_total}\n" -A "GraceInAMinuteChristmasRenderer/1.0" "https://incompetech.com/music/royalty-free/mp3-royaltyfree/$f" || echo "$f curl-exit=$?"
+          for k in deck-the-halls jingle-bells silent-night; do
+            curl -s -o /dev/null -I -m 20 -w "cached-$k http=%{http_code}\n" "https://short-video-maker-production-4274.up.railway.app/api/tmp/christmas-$k.mp3" || echo "cached-$k curl-exit=$?"
           done
-          curl -s -o /dev/null -m 20 -w "pexels-api http=%{http_code}\n" https://api.pexels.com/videos/search || echo "pexels curl-exit=$?"
-          curl -s -o /dev/null -m 20 -w "pixabay http=%{http_code}\n" https://pixabay.com/api/videos/ || echo "pixabay curl-exit=$?"
