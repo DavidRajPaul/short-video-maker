@@ -16,6 +16,16 @@ While the MCP server can be used with an AI Agent (like n8n) the REST endpoints 
 
 You can find example n8n workflows created with the REST/MCP server [in this repository](https://github.com/gyoridavid/ai_agents_az/tree/main/episode_7).
 
+## Grace In A Minute: Small Moments image style
+
+Small Moments is a secular, image-first series about everyday effort, setbacks, kindness and growth. The visual benchmark is **“Wobbling counts, too.”**: a grey-haired South Indian mother balances on a bicycle just as her adult daughter lets go of the saddle. The gesture and expression tell the story before the words do. Use this as a style reference, not a composition to repeat.
+
+- **Illustration:** Draw one recognizable human moment as a rough 2D coloured-pencil sketch. Keep the warm paper grain, overlapping strokes and hatching, loose outlines, and intentionally unfinished edges. Vary people, places, viewpoints and conflicts. Use bodily gestures and a few specific details to tell the story; avoid photorealism, polished 3D, religious imagery, prayers, and generic motivational symbols.
+- **Composition:** Start with a 4:5 portrait master (1080 × 1350 px). The main action and expressions should read at phone size and survive a centered square crop. Reserve a calm patch of light paper in the upper middle for the line; do not cover faces or the gesture that explains the scene. If adapting to 9:16 video, make a separate layout and preview it with platform controls visible.
+- **Typography:** Use [Kalam Bold (700)](https://github.com/itfoundry/kalam) for English, in dark indigo (e.g. `#28234F`) on a light patch. Set one short line of about 3–7 words in sentence case, around 38 px on the 1080 px master as a starting point; adjust for phone readability without making the words the focal point. Keep it comfortably inside the centered square and off the outer edges. Generate the art without text, then typeset with the [actual font file](https://github.com/google/fonts/tree/main/ofl/kalam), not lettering synthesized by the image model. No headline bars, outlines, all caps or drop shadows.
+- **Writing and sources:** Start from a human moment, not a quote to illustrate literally. Books can inspire the idea. Verify exact quotes in the original work and credit the author and title in the caption; use a public-domain or otherwise cleared excerpt. An original or adapted line is not a direct quote and should not be attributed as one.
+- **Review:** Prepare 14 distinct images at a time. Review readability at phone size, spelling, the centered square crop, and whether the action still makes sense with the text covered. Keep publishing off until the batch is approved; this style guide does not enable a workflow or schedule posts.
+
 # TOC
 
 ## Getting started
@@ -35,6 +45,7 @@ You can find example n8n workflows created with the REST/MCP server [in this rep
 
 ## Info
 
+- [Small Moments image style](#grace-in-a-minute-small-moments-image-style)
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Limitations](#limitations)
