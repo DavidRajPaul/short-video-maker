@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "fs-extra";
 import path from "path";
 import type { Config } from "../config";
@@ -50,33 +51,61 @@ export function selectChristmasTrack(card: ChristmasCard) {
   return card.colorway === "green" ? CHRISTMAS_TRACKS[1] : CHRISTMAS_TRACKS[0];
 }
 
+const MIN_MUSIC_BYTES = 50000;
+const MAX_MUSIC_BYTES = 20000000;
+// Byte-pinned copy of the same recording (ISRC USUAN1100075).
+// Catalog and license: https://commons.wikimedia.org/wiki/File:Silent_Night_(ISRC_USUAN1100075).mp3
+const SILENT_NIGHT_MIRROR = {
+  url: "https://upload.wikimedia.org/wikipedia/commons/0/0f/Silent_Night_%28ISRC_USUAN1100075%29.mp3",
+  sha256: "4303f2a73ffd4e872503eb0898f62d7d0b9f1f15c783fcb3495e01c7383b6c00",
+};
+
+async function downloadMusic(url: string, trackKey: string, sha256?: string): Promise<Buffer> {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(20000),
+    redirect: sha256 ? "error" : "follow",
+    headers: { "User-Agent": "GraceInAMinuteChristmasRenderer/1.1 (licensed seasonal audio)" },
+  });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  const sizeHint = Number(response.headers.get("content-length") || 0);
+  if (sizeHint > MAX_MUSIC_BYTES) throw new Error("Music exceeds size limit");
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.length < MIN_MUSIC_BYTES || bytes.length > MAX_MUSIC_BYTES) {
+    throw new Error("Invalid Christmas music file size: " + trackKey);
+  }
+  const validMp3 = bytes.subarray(0, 3).toString("ascii") === "ID3" ||
+    (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+  if (!validMp3) throw new Error("Source did not provide MP3 audio: " + trackKey);
+  if (sha256 && createHash("sha256").update(bytes).digest("hex") !== sha256) {
+    throw new Error("Christmas music checksum mismatch: " + trackKey);
+  }
+  return bytes;
+}
+
 export async function ensureChristmasMusic(config: Config, card: ChristmasCard) {
   const track = selectChristmasTrack(card);
   const localName = "christmas-" + track.key + ".mp3";
   const destination = path.join(config.tempDirPath, localName);
-  if (!(await fs.pathExists(destination)) || (await fs.stat(destination)).size < 50000) {
-    // All file names are from the curated source-controlled allow-list above.
-    const url = "https://incompetech.com/music/royalty-free/mp3-royaltyfree/" + encodeURIComponent(track.filename);
-    let response: Response | undefined;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      response = await fetch(url, {
-        signal: AbortSignal.timeout(30000),
-        headers: { "User-Agent": "GraceInAMinuteChristmasRenderer/1.0" },
-      });
-      if (response.ok) break;
-      if (![429, 502, 503, 504].includes(response.status) || attempt === 3) {
-        throw new Error("Christmas music unavailable: " + track.key + " (HTTP " + response.status + ")");
+  if (!(await fs.pathExists(destination)) || (await fs.stat(destination)).size < MIN_MUSIC_BYTES) {
+    // Never accept caller-supplied URLs; tracks and fallback URL are hard-coded.
+    const primary = "https://incompetech.com/music/royalty-free/mp3-royaltyfree/" + encodeURIComponent(track.filename);
+    let bytes: Buffer | undefined;
+    let lastError: unknown;
+    const attempts: { url: string; sha256?: string }[] = track.key === "silent-night"
+      ? [{ url: primary }, SILENT_NIGHT_MIRROR]
+      : [{ url: primary }, { url: primary }, { url: primary }, { url: primary }];
+    for (const source of attempts) {
+      try {
+        bytes = await downloadMusic(source.url, track.key, source.sha256);
+        break;
+      } catch (error: unknown) {
+        lastError = error;
       }
-      await new Promise((resolve) => setTimeout(resolve, 1200 * 2 ** attempt));
     }
-    if (!response?.ok) throw new Error("Christmas music unavailable: " + track.key);
-    const sizeHint = Number(response.headers.get("content-length") || 0);
-    if (sizeHint > 20000000) throw new Error("Music exceeds size limit");
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length < 50000 || bytes.length > 20000000) throw new Error("Invalid Christmas music file size");
-    const validMp3 = bytes.subarray(0, 3).toString("ascii") === "ID3" ||
-      (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
-    if (!validMp3) throw new Error("Source did not provide MP3 audio: " + track.key);
+    if (!bytes) {
+      throw new Error("Christmas music unavailable: " + track.key + " (" +
+        (lastError instanceof Error ? lastError.message : String(lastError)) + ")", { cause: lastError });
+    }
     const tempName = destination + ".download";
     await fs.writeFile(tempName, bytes);
     await fs.move(tempName, destination, { overwrite: true });
