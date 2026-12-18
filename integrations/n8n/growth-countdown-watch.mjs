@@ -26,7 +26,7 @@ const publish=(id,versionId)=>api("workflows/"+id+"/publish","POST",{versionId})
 const activeGraph=w=>{if(!w.activeVersion?.nodes||w.activeVersion.versionId!==w.activeVersionId)throw Error("Published graph cannot be proven");return graph(w.activeVersion);};
 const log=o=>console.log(JSON.stringify(o));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const started=Date.parse("2026-12-18T07:50:00Z");
+const started=Date.parse("2026-12-18T07:50:00Z");{const a=((await api("executions?workflowId="+DAILY+"&limit=4")).data||[]),b=((await api("executions?workflowId="+CHILD+"&limit=4")).data||[]);log({latestDaily:a.map(k=>({id:k.id,status:k.status,mode:k.mode,retryOf:k.retryOf??null,retrySuccessId:k.retrySuccessId??null,startedAt:k.startedAt,createdAt:k.createdAt??null,stoppedAt:k.stoppedAt})),latestChild:b.map(k=>({id:k.id,status:k.status,startedAt:k.startedAt,stoppedAt:k.stoppedAt}))});}
 for(let i=0;i<40;i++){
   const d=((await api("executions?workflowId="+DAILY+"&limit=5")).data||[]).filter(k=>Date.parse(k.startedAt)>=started);
   const c=((await api("executions?workflowId="+CHILD+"&limit=10")).data||[]).filter(k=>Date.parse(k.startedAt)>=started);
