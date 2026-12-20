@@ -1,4 +1,4 @@
-// Read-only: watches the re-run of the Dec 18 countdown and prints its status and public post links. (Dec 18 08:30 check)
+// Read-only: watches the re-run of the Dec 18 countdown and prints its status and public post links. (read-only unless the retry flag is set)
 // Read-only: watches the re-run of the Dec 18 countdown and prints its status and public post links.
 import {createHash} from "node:crypto";
 import {patchCountdown,FAILED_IF,PREP,WAIT,SEO,MARK_RETRY,MARK_SEO} from "./growth-countdown-fix.mjs";
@@ -26,7 +26,7 @@ const publish=(id,versionId)=>api("workflows/"+id+"/publish","POST",{versionId})
 const activeGraph=w=>{if(!w.activeVersion?.nodes||w.activeVersion.versionId!==w.activeVersionId)throw Error("Published graph cannot be proven");return graph(w.activeVersion);};
 const log=o=>console.log(JSON.stringify(o));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const started=Date.parse("2026-12-18T07:50:00Z");
+const started=Date.parse(process.env.GRACE_SINCE||"2026-12-18T07:50:00Z");
 const RETRY=process.env.GRACE_RETRY==="approved-2026-12-18-repost-countdown-2";
 let retryErr=null;
 if(RETRY){fetch(base+"executions/"+FAILED_EXEC+"/retry",{method:"POST",headers:{"X-N8N-API-KEY":key,"Content-Type":"application/json"},body:JSON.stringify({loadWorkflow:true}),signal:AbortSignal.timeout(1500000)}).then(async r=>{let j={};try{j=await r.json();}catch{}log({retryHttp:r.status,retryExec:j.id??null,retryStatus:j.status??null,msg:red(j.message)});}).catch(e=>{retryErr=red(e.message);log({retryFetchError:retryErr});});log({retryRequested:true});await sleep(20000);}{const a=((await api("executions?workflowId="+DAILY+"&limit=4")).data||[]),b=((await api("executions?workflowId="+CHILD+"&limit=4")).data||[]);log({latestDaily:a.map(k=>({id:k.id,status:k.status,mode:k.mode,retryOf:k.retryOf??null,retrySuccessId:k.retrySuccessId??null,startedAt:k.startedAt,createdAt:k.createdAt??null,stoppedAt:k.stoppedAt})),latestChild:b.map(k=>({id:k.id,status:k.status,startedAt:k.startedAt,stoppedAt:k.stoppedAt}))});}
