@@ -1,0 +1,27 @@
+name: Miracle story photos (generate)
+on:
+  push:
+    branches: [grace/miracle-reel-fix-2026-12-18]
+    paths: [tools/miracle-carousels/photos/*.json]
+permissions:
+  contents: write
+concurrency:
+  group: miracle-photos
+  cancel-in-progress: false
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - name: Generate photos for changed story files
+        run: |
+          for f in $(git diff --name-only HEAD~1 HEAD -- 'tools/miracle-carousels/photos/*.json'); do python3 tools/miracle-carousels/photos/gen.py "$f"; done
+      - name: Save to the miracle-photos branch
+        run: |
+          git config user.name "github-actions"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mv photos-out /tmp/photos-out
+          git fetch origin miracle-photos || true
+          if git rev-parse --verify origin/miracle-photos >/dev/null 2>&1; then git checkout -q -B miracle-photos origin/miracle-photos; else git checkout -q --orphan miracle-photos; git rm -rq --cached . ; rm -rf ./* .github; fi
+          cp -r /tmp/photos-out/* . && git add -A . && git commit -qm "Story photos" && git push -q origin miracle-photos
