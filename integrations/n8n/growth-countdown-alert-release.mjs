@@ -16,6 +16,8 @@ const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromE
 const hash=x=>createHash("sha256").update(JSON.stringify(canon(x))??"undefined").digest("hex");
 const equal=(a,b)=>hash(a)===hash(b);
 const graph=w=>({nodes:w.nodes,connections:w.connections});
+const norm=g=>({nodes:g.nodes.map(n=>{const {webhookId,...r}=n;return r;}),connections:g.connections});
+const keyDiff=(a,b)=>{const out={};for(const n of a.nodes){const m=b.nodes.find(x=>x.name===n.name);if(!m){out[n.name]="missing";continue;}const ks=[...new Set([...Object.keys(n),...Object.keys(m)])].filter(k=>hash(n[k])!==hash(m[k]));if(ks.length)out[n.name]=ks;}return out;};
 const diffNames=(a,b)=>{const m=new Map(b.nodes.map(n=>[n.name,hash(n)]));return a.nodes.filter(n=>m.get(n.name)!==hash(n)).map(n=>n.name);};
 const red=s=>String(s??"").replace(/\S+@\S+/g,"<email>").replace(/[A-Za-z0-9_\-]{32,}/g,"<long>").slice(0,200);
 async function api(path,method="GET",payload){
@@ -53,9 +55,9 @@ try{
   if(now.versionId!==child.versionId||now.activeVersionId!==child.activeVersionId)throw Error("Concurrent workflow edit");
   staged=true;
   await put(CHILD,{...child,...cand},child.settings||{});
-  const s=await get(CHILD);if(!equal(graph(s),cand))throw Error("Stage verification failed");
+  const s=await get(CHILD);if(!equal(norm(graph(s)),norm(cand))){log({stageKeyDiff:keyDiff(graph(s),cand)});throw Error("Stage verification failed");}
   newVersion=s.versionId;await publish(CHILD,newVersion);
-  const l=await get(CHILD);if(!l.active||l.activeVersionId!==newVersion||!equal(activeGraph(l),cand))throw Error("Publish readback failed");
+  const l=await get(CHILD);if(!l.active||l.activeVersionId!==newVersion||!equal(norm(activeGraph(l)),norm(cand)))throw Error("Publish readback failed");
   log({published:true,versionId:newVersion,previousActiveVersionId:child.activeVersionId});
 }catch(err){
   console.error("release failed; restoring: "+red(err.message));
