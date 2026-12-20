@@ -13,6 +13,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - run: node integrations/n8n/teaser-audit5.mjs
+      - run: node integrations/n8n/teaser-audit6.mjs
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
