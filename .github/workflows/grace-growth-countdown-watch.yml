@@ -17,4 +17,5 @@ jobs:
       - run: node integrations/n8n/growth-countdown-watch.mjs
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
-          GRACE_SINCE: "2026-12-20T07:00:00Z"
+          GRACE_SINCE: "2026-12-21T07:00:00Z"
+          GRACE_DAY: "2026-12-20T18:30:00Z"
