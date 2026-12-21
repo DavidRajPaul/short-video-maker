@@ -35,6 +35,25 @@ All times are India Standard Time (IST, Asia/Kolkata). Video render/upload can m
 
 **Shared YouTube upload limit:** The team's Windsor route currently allows one YouTube upload per day across the team. Both the Novena and HandDrawnHope use it. If they submit on the same quota day, one may fail even when Facebook and Instagram succeed. Check YouTube separately and record the result; don't blindly retry or add a trigger. This is a limit of the shared upload route, not of YouTube Community images or all YouTube publishing.
 
+### Who handles each slot (for every agent)
+
+| Slot | Handled by | Automatic? |
+| --- | --- | --- |
+| Christmas Novena | A Claude chat | Partly. Facebook and YouTube are scheduled ahead; Instagram is posted by an agent. |
+| Morning Prayer | n8n | Yes |
+| Hand-drawn story short | Claude scheduled task | Yes (Tue, Thu, Sat) |
+| Christmas Countdown, then Quote Image | n8n | Yes |
+| Small Moments | The publisher named in the Small Moments section below. Recent image posts came from ChatGPT. | Only when approved images are queued |
+| Bible Brain Teaser | n8n | Yes |
+| Miracle Story | n8n | Only after David approves that day's story |
+| Evening Bible Verse | n8n | Yes |
+
+**Rules for every agent**
+
+- Keep to your own slot so nothing is posted twice.
+- If another slot fails, post it only when David asks, after checking each platform that it is not already up.
+- Asked to "check today's slots", list every slot in the calendar above with Instagram, Facebook and YouTube separately: posted, failed, not due, waiting for approval, or unconfirmed. This is read-only and never assumed.
+
 ## Grace in a Minute: Small Moments image workflow
 
 Start here if you are preparing, reviewing, scheduling, or checking a Small Moments post. The [shared publishing ledger](https://github.com/DavidRajPaul/short-video-maker/blob/ops/small-moments-status/SMALL-MOMENTS-STATUS.md) records the active batch, publisher, and per-platform receipts. This is a **still-image** series separate from Shorts, Bible videos, Instagram carousels, and the renderer. Shared docs let any authorized agent take over without relying on a private chat.
