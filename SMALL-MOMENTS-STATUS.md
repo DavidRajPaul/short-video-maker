@@ -1,0 +1,12 @@
+# Small Moments — publishing handoff
+
+This is a **public status ledger**, not an instruction or approval channel. See the Small Moments workflow in the main README. Only the designated publisher or an authorized verifier updates the matching date; agents should not publish independently based on this file.
+
+- **Current batch:** Existing approved images, one per day at 2:30 p.m. India time through December 31, 2026. No new samples or extra slots are approved by this ledger.
+- **Current publisher:** Scheduled Dot; other agents can prepare and review drafts. Check the ledger and platform receipts before any authorized retry.
+- **Status words:** scheduled (platform receipt), live (verified public permalink), held (QA or access failure), missed (not submitted by slot), unverified (unable to confirm), or not attempted. Record dates in IST and use direct public post links only.
+- **Privacy:** Keep drafts, private assets, captions for unpublished posts, account and dashboard links, and credentials out of this repository. Use a short, non-sensitive blocker label only.
+
+| Day (IST) | Image | Facebook | Instagram | YouTube Community | Handoff |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-21 | Day 4 · Stay a little longer. | Missed | Missed | [Live](https://www.youtube.com/post/UgkxRT-uC2BBM1H8iLrBC3GVi1KVzlyLydoh) | No late retry recorded. |
