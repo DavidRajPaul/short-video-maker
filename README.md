@@ -16,6 +16,25 @@ While the MCP server can be used with an AI Agent (like n8n) the REST endpoints 
 
 You can find example n8n workflows created with the REST/MCP server [in this repository](https://github.com/gyoridavid/ai_agents_az/tree/main/episode_7).
 
+## Grace in a Minute: publishing calendar
+
+All times are India Standard Time (IST, Asia/Kolkata). Video render/upload can move the actual public time a few minutes past the slot. This calendar documents the existing publishing plan; it does not create or enable triggers.
+
+| Time (IST) | Series | Destinations and cadence |
+| --- | --- | --- |
+| 12:01 a.m. | Christmas Novena | Seasonal. YouTube Short, Facebook Reel, Instagram Reel. Midnight is the intended slot; Instagram release times have varied. |
+| 7:00 a.m. | Morning Prayer | Daily. YouTube Short, Facebook Reel, Instagram Reel. |
+| 9:41 a.m. start; 10:00–10:15 a.m. expected live | Hand-drawn story short (#HandDrawnHope) | Tuesday, Thursday and Saturday, starting Dec 22, 2026. YouTube Short, Facebook Reel, Instagram Reel. The existing Claude scheduled task owns this slot; do not add another trigger. |
+| 1:00 p.m. | Christmas Countdown → Quote Image | Countdown video during the Christmas run; the quote image takes over from Dec 27, 2026. The formats share one slot; the quote image is separate from Small Moments. |
+| 2:30 p.m. | Small Moments | Daily when approved images are queued. Facebook photo, Instagram feed photo, YouTube Community image. |
+| 4:00 p.m. | Bible Brain Teaser | Daily. YouTube Short, Facebook Reel, Instagram Reel. |
+| 6:45 p.m. | Miracle Story | Daily slot. YouTube Short, Facebook Reel, Instagram carousel. |
+| 7:30 p.m. | Evening Bible Verse | Daily. YouTube Short, Facebook Reel, Instagram Reel. |
+
+**Planned volume:** Up to 8 posts per platform on story days and 7 on other days while both Christmas series are running. From Dec 27, with the Novena finished and the 1:00 p.m. quote image restored, the plan is 7 posts per platform on story days and 6 on other days. These are planned slots, not publication receipts. Cross-posts are not additional original pieces.
+
+**Shared YouTube upload limit:** The team's Windsor route currently allows one YouTube upload per day across the team. Both the Novena and HandDrawnHope use it. If they submit on the same quota day, one may fail even when Facebook and Instagram succeed. Check YouTube separately and record the result; don't blindly retry or add a trigger. This is a limit of the shared upload route, not of YouTube Community images or all YouTube publishing.
+
 ## Grace in a Minute: Small Moments image workflow
 
 Start here if you are preparing, reviewing, scheduling, or checking a Small Moments post. The [shared publishing ledger](https://github.com/DavidRajPaul/short-video-maker/blob/ops/small-moments-status/SMALL-MOMENTS-STATUS.md) records the active batch, publisher, and per-platform receipts. This is a **still-image** series separate from Shorts, Bible videos, Instagram carousels, and the renderer. Shared docs let any authorized agent take over without relying on a private chat.
