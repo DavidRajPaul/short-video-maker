@@ -30,7 +30,7 @@ Start here if you are preparing, reviewing, scheduling, or checking a Small Mome
 
 ### 2. Hard gates before review or scheduling
 
-Every gate must pass on the **final** asset; recheck after any regeneration or copy change. A failed or unverified gate means hold, not substitute.
+Every new or revised asset must pass these gates in its **final** form. Recheck after any regeneration or copy change. A failed or unverified gate means hold, not substitute. For the already approved December batch, retain the existing approval and exact files; continue the final preflight and hold anything that visibly fails. Never substitute the new samples.
 
 | Gate | Pass condition |
 | --- | --- |
