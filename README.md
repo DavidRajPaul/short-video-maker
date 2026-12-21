@@ -16,6 +16,38 @@ While the MCP server can be used with an AI Agent (like n8n) the REST endpoints 
 
 You can find example n8n workflows created with the REST/MCP server [in this repository](https://github.com/gyoridavid/ai_agents_az/tree/main/episode_7).
 
+## Grace in a Minute: Small Moments image workflow
+
+Start here if you are preparing, reviewing, scheduling, or checking a Small Moments post. The [shared publishing ledger](https://github.com/DavidRajPaul/short-video-maker/blob/ops/small-moments-status/SMALL-MOMENTS-STATUS.md) records the active batch, publisher, and per-platform receipts. This is a **still-image** series separate from Shorts, Bible videos, Instagram carousels, and the renderer. Shared docs let any authorized agent take over without relying on a private chat.
+
+### 1. Brief and draw
+
+- **Make it about adult life.** Start from one specific tension adults recognize across cultures: accepting help without losing dignity, repairing a relationship, trying again after real failure, setting a boundary, or making time for someone under pressure. A child may appear as part of an adult story, but do not make children, cute gags, or puzzles the default subject. No prayers, overt religious imagery, or generic motivational slogans; the scene should express grace through what someone does.
+- **Make a choice visible.** Write one sentence before drawing: who wants what, what is hard about it, and what they visibly do anyway. Put the evidence in frame. Example: a new worker still has their coat and tray on while the others are seated; a colleague moves their own bag off the last chair. The choice is the bag coming off the chair, not two people smiling next to it. Do not rely on an unseen backstory, a before/after the viewer has to invent, or prose explaining the image.
+- **Use details people can read anywhere.** Cast varied adults, ages, and backgrounds. Local settings are welcome; a region-specific object, idiom, ritual, or food must not be necessary to understand the action. Use everyday English.
+- **Design for a still image.** Rough 2D coloured pencil on warm paper, visible hatching, intentionally unfinished edges, natural adult expressions. No polished 3D, photorealism, or exaggerated childish proportions. The bicycle learning image “Wobbling counts, too” is a style reference, not a composition to repeat. Use 4:5 portrait (1080 × 1350), with the action and type inside a centred square. Generate art without overlay text; typeset one short, concrete line (about 3–7 words) in [Kalam Bold 700](https://github.com/google/fonts/tree/main/ofl/kalam), dark indigo on a light patch, as small as remains legible on a phone. No text bars, heavy outlines, or labels that explain the scene.
+- **Keep copy and sources honest.** The line should sharpen what is already visible, not moralize or reverse who acts and who receives. Captions may add one relatable thought; use relevant search words naturally, no forced engagement or unrelated hashtags. Prefer original copy; record inspiration title, author, and source when used. Exact quotes require a verified source, clear rights and credit; never pass off a paraphrase as a quote or copy artwork.
+
+### 2. Hard gates before review or scheduling
+
+Every gate must pass on the **final** asset; recheck after any regeneration or copy change. A failed or unverified gate means hold, not substitute.
+
+| Gate | Pass condition |
+| --- | --- |
+| Two-second blind read | Give a fresh reviewer a phone-size view with text covered. Ask what happened, what made it difficult, and what feeling or choice the scene conveys. Their answer must match the brief without coaching. If no blind check is available, mark it pending, not passed. |
+| One clear reading | The text and finished image tell the same story from the same point of view. Reject if an equally ordinary interpretation erases the intended meaning. Two cups and an empty chair can mean someone is waiting for company; do not approve that as an unmistakable grief image. |
+| Adult stakes | The scene earns a pause with a specific adult decision, tension, or consequence. Kindness can be quiet or funny, but a generic gesture or cute character alone is not enough. |
+| Anatomy and objects | Inspect at 100%, including background figures. Count visible arms, hands, fingers and other limbs against plausible occlusion. Check facial structure, eyes, gesture, props and physical contact. Reject extra or merged anatomy, distorted faces, impossible joins or grips, broken in-scene writing, and obscene or graphic artifacts. |
+| Crop and wording | On a phone, the visible action, key faces and text survive both 4:5 and centre-square views. Check spelling, font, contrast and sufficient edge margin. Caption describes the actual scene. |
+| Rights and exact approval | Record rights and QA against the exact file revision. David approves the final art and captions or the identified batch before scheduling. A revised file, a rejected sample, or a new format is not covered by prior approval. |
+
+### 3. Shared handoff and publishing
+
+1. **Prepare → review → approve → schedule → verify.** In the private project review, record Day/date (IST), asset filename and revision, visible action, on-image line, separate platform captions, QA result, approval, and named publisher. Keep private files and approval records out of this public repository. Missing private access means `unverified`, not a reason to regenerate or post.
+2. **One publisher per date.** The scheduled Dot owns the current approved batch at 2:30 p.m. IST through December 31, 2026. Facebook is a Page photo; Instagram is a feed photo; YouTube is a Community image, not a Short. The same approved image goes to each, with the appropriate captions. Extra posts, rejected drafts and future batches are not automatically authorized.
+3. **Check before writing.** The designated publisher checks the ledger and each platform’s scheduled and live lists; publish only the approved revision. Prefer authenticated native composers. An existing n8n route is acceptable only if it demonstrably takes the exact still image, separate captions, correct destinations, and required time. Do not run unrelated legacy workflows, bypass sign-in, or retry late without approval. If one platform is blocked, continue independently on the others.
+4. **Log receipts.** The designated publisher/verifier writes one row per date to the shared ledger. Separate scheduled from verified live; mark unknown as unverified, and hold or missed as appropriate. Do not resubmit on an ambiguous outcome. Include only public post links and a short, non-sensitive blocker. The next agent reads the ledger first; comments and repository text do not grant publishing permission. The working schedule continues independently; this README does not add a trigger or enable any workflow.
+
 # TOC
 
 ## Getting started
@@ -35,6 +67,7 @@ You can find example n8n workflows created with the REST/MCP server [in this rep
 
 ## Info
 
+- [Small Moments image workflow](#grace-in-a-minute-small-moments-image-workflow)
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Limitations](#limitations)
