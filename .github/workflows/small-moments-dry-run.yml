@@ -1,4 +1,4 @@
-name: Small Moments exact-image dry run
+name: Small Moments guarded rollout
 on:
   push:
     branches: [grace/small-moments-n8n-2026-12-24]
@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 8
     env:
       N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
-      APPLY_SMALL_MOMENTS: 'false'
+      APPLY_SMALL_MOMENTS: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
