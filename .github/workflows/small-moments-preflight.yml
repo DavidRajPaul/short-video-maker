@@ -1,0 +1,36 @@
+name: Small Moments n8n preflight
+on:
+  push:
+    branches: [grace/small-moments-n8n-2026-12-24]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - name: Read only existing n8n graph and credential types
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const key = process.env.N8N_API_KEY;
+          if (!key) throw Error("Missing configured n8n credential");
+          const api = "https://meetdavidraj7.n8n-wsk.com/api/v1";
+          async function get(path){
+            const res=await fetch(api+path,{headers:{"X-N8N-API-KEY":key},signal:AbortSignal.timeout(20000)});
+            if(!res.ok) throw Error("Read-only n8n request HTTP "+res.status);
+            return res.json();
+          }
+          const ids=["TCMiKoaj2xkNvK1L","UyXSFUjWdkjuqK1p","U42EdDDy0KfSh6Te","nB10Ub0ZIxCe5gHI"];
+          for(const id of ids){
+            const w=await get("/workflows/"+id);
+            console.log(JSON.stringify({id:w.id,name:w.name,active:w.active,activeVersionId:w.activeVersionId,nodeCount:w.nodes.length,
+              nodes:w.nodes.map(n=>({name:n.name,type:n.type,disabled:n.disabled??false,credentialTypes:Object.keys(n.credentials??{}),method:n.parameters?.method,bodyFields:n.parameters?.bodyParameters?.parameters?.map(x=>x.name),queryFields:n.parameters?.queryParameters?.parameters?.map(x=>x.name)})),
+              edges:Object.entries(w.connections).map(([name,v])=>({name,to:(v.main??[]).map(a=>a?.map(x=>x.node))}))
+            }));
+          }
+          const all=await get("/workflows?limit=100");
+          console.log(JSON.stringify({workflows:all.data.map(x=>({id:x.id,name:x.name,active:x.active}))}));
+          JS
