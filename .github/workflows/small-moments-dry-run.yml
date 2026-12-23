@@ -1,10 +1,6 @@
-name: Small Moments guarded rollout
+name: Small Moments guarded validation
 on:
-  push:
-    branches: [grace/small-moments-n8n-2026-12-24]
-    paths:
-      - integrations/n8n/small-moments-publisher.mjs
-      - .github/workflows/small-moments-dry-run.yml
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -13,7 +9,7 @@ jobs:
     timeout-minutes: 8
     env:
       N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
-      APPLY_SMALL_MOMENTS: 'true'
+      APPLY_SMALL_MOMENTS: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
