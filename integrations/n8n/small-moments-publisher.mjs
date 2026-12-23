@@ -122,12 +122,25 @@ function buildShared(shared,daily){
  const q=igCreate.parameters.queryParameters?.parameters;if(!q?.some(x=>x.name==='access_token'))throw Error('Missing existing Meta token reference');
  igStatus.parameters.sendQuery=true;igStatus.parameters.sendHeaders=false;igStatus.parameters.queryParameters={parameters:[]};
  igStatus.parameters.queryParameters.parameters=q.filter(x=>x.name==='access_token').concat([{name:'fields',value:'status_code'}]);igStatus.parameters.sendBody=false;
+
+ // Reuse the same active shared publisher token expressions, not the quote
+ // workflow's possibly different upstream data.
+ const tokens=(name)=>{const t=clone(node(shared,name).parameters.queryParameters.parameters.filter(p=>p.name==='access_token'));if(t.length!==1)throw Error('Missing active shared Meta token reference');return t;};
+ const fbToken=tokens('FB Reel Start Upload'),igToken=tokens('IG Create Container');
+ for(const [n,t] of [[fbPost,fbToken],[igCreate,igToken],[igStatus,igToken]]){n.parameters.sendQuery=true;n.parameters.queryParameters={parameters:clone(t)};}
+ igStatus.parameters.queryParameters.parameters.push({name:'fields',value:'status_code'});
+ // Read-only identity tests run only for explicit validatePhoto mode.
+ const qaRead=(name,account,t)=>add(w,{name,id:randomUUID(),type:'n8n-nodes-base.httpRequest',typeVersion:4.2,parameters:{method:'GET',url:graph+account,sendQuery:true,queryParameters:{parameters:clone(t).concat([{name:'fields',value:'id'}])},options:{timeout:20000}}});
+ const qaFb=qaRead('Photo QA existing FB account','1106897059166536',fbToken),qaIg=qaRead('Photo QA existing IG account','17841432429680254',igToken);
+ w.connections[validate].main[0]=[];link(w,validate,qaFb);link(w,qaFb,qaIg);link(w,qaIg,validated);
+ node(w,validated).parameters.jsCode="if(String($('Photo QA existing FB account').first().json.id)!=='1106897059166536'||String($input.first().json.id)!=='17841432429680254')throw Error('Meta account identity mismatch');return [{json:{status:'validated_only',publicPublishingEnabled:false,contentId:$('Normalize Publishing Input').first().json.contentId}}];";
+
  link(w,wait,igStatus.name);
  const igReady=iff(w,'Photo IG ready?',exp("String($json.status_code??'')"),'FINISHED');link(w,igStatus.name,igReady);
- const igPublish=copy(w,node(daily,'IG Publish Quote Image'),'Photo IG publish');quiet(igPublish);igPublish.parameters.url=graph+'17841432429680254/media_publish';fields(igPublish,'creation_id',ref('Photo IG container ID','id'));link(w,igReady,igPublish.name);
+ const igPublish=copy(w,node(daily,'IG Publish Quote Image'),'Photo IG publish');quiet(igPublish);igPublish.parameters.url=graph+'17841432429680254/media_publish';igPublish.parameters.sendQuery=true;igPublish.parameters.queryParameters={parameters:clone(igToken)};fields(igPublish,'creation_id',ref('Photo IG container ID','id'));link(w,igReady,igPublish.name);
  const igPublished=iff(w,'Photo IG publish returned ID?',exp("/^\\d+$/.test(String($json.id??''))?'yes':'no'"),'yes');link(w,igPublish.name,igPublished);
  const igPermalink=copy(w,node(daily,'IG Read Published Quote Permalink'),'Photo IG permalink');quiet(igPermalink);
- igPermalink.parameters.method='GET';igPermalink.parameters.url=exp(JSON.stringify(graph)+" + $('Photo IG publish').first().json.id");igPermalink.parameters.sendQuery=true;igPermalink.parameters.sendHeaders=false;igPermalink.parameters.queryParameters={parameters:[]};igPermalink.parameters.queryParameters.parameters=q.filter(x=>x.name==='access_token').concat([{name:'fields',value:'id,permalink'}]);igPermalink.parameters.sendBody=false;
+ igPermalink.parameters.method='GET';igPermalink.parameters.url=exp(JSON.stringify(graph)+" + $('Photo IG publish').first().json.id");igPermalink.parameters.sendQuery=true;igPermalink.parameters.sendHeaders=false;igPermalink.parameters.queryParameters={parameters:[]};igPermalink.parameters.queryParameters.parameters=clone(igToken).concat([{name:'fields',value:'id,permalink'}]);igPermalink.parameters.sendBody=false;
  link(w,igPublished,igPermalink.name);
  const fbId=add(w,code('Photo FB result ID',"const d=$input.first().json;const post=String(d.post_id??'');const id=String(d.id??'');return [{json:{id:post||id,valid:/^\\d+(?:_\\d+)?$/.test(post||id)?'yes':'no',isPost:!!post}}];"));link(w,fbPost.name,fbId);
  const fbValid=iff(w,'Photo FB returned ID?',exp('$json.valid'),'yes');link(w,fbId,fbValid);
@@ -135,7 +148,7 @@ function buildShared(shared,daily){
  // Use FB token reference from the proven photo publisher, not the IG request.
  fbPermalink.parameters.method='GET';fbPermalink.parameters.url=exp(JSON.stringify(graph)+" + $('Photo FB result ID').first().json.id");
  fbPermalink.parameters.sendQuery=true;fbPermalink.parameters.sendHeaders=false;fbPermalink.parameters.queryParameters={parameters:[]};
- fbPermalink.parameters.queryParameters.parameters=clone(fbPost.parameters.queryParameters.parameters.filter(x=>x.name==='access_token')).concat([{name:'fields',value:exp("$('Photo FB result ID').first().json.isPost?'id,permalink_url':'id,link'")}]);fbPermalink.parameters.sendBody=false;link(w,fbValid,fbPermalink.name);
+ fbPermalink.parameters.queryParameters.parameters=clone(fbToken).concat([{name:'fields',value:exp("$('Photo FB result ID').first().json.isPost?'id,permalink_url':'id,link'")}]);fbPermalink.parameters.sendBody=false;link(w,fbValid,fbPermalink.name);
  const fbOut=add(w,code('Photo FB verified result',"const d=$input.first().json;const id=String($('Photo FB result ID').first().json.id);const url=String(d.permalink_url??d.link??'');return [{json:{platform:'facebook',remoteId:id,remoteUrl:url,status:/^https:\\/\\/(?:www\\.)?facebook\\.com\\//i.test(url)?'published':'uncertain'}}];"));
  link(w,fbPermalink.name,fbOut);
  const igOut=add(w,code('Photo IG verified result',"const d=$input.first().json;const id=String($('Photo IG publish').first().json.id);const url=String(d.permalink??'');return [{json:{platform:'instagram',remoteId:id,remoteUrl:url,status:/^https:\\/\\/(?:www\\.)?instagram\\.com\\//i.test(url)?'published':'uncertain'}}];"));link(w,igPermalink.name,igOut);
@@ -168,7 +181,13 @@ function buildParent(shared,quiz,childId=SHARED,qa=false){
  if(qa){
   const qaInput=add(w,code('QA photo input',"const r=$('Select approved date').first().json;return [{json:{contentType:'small_moments',contentId:r.content_id,date_ist:r.date_ist,approval:r.approval,sha256:r.sha256,imageUrl:'https://ik.imagekit.io/irqcgfg1j/small-moments-validation.jpg',description:r.facebook_caption,mode:'validatePhoto'}}];"));link(w,verify,qaInput);
   const exec=add(w,{name:'Dry run shared photo publisher',id:randomUUID(),type:'n8n-nodes-base.executeWorkflow',typeVersion:1.3,parameters:{source:'database',workflowId:{__rl:true,value:childId,mode:'id'},mode:'once',options:{waitForSubWorkflow:true}}});link(w,qaInput,exec);
-  const done=add(w,code('QA receipt',"const a=$input.first().json,b=$('Verify approved JPEG checksum').first().json;if(!b.verified||a.status!=='validated_only'||a.publicPublishingEnabled!==false||a.contentId!==b.contentId)throw Error('Dry run validation mismatch');return [{json:{passed:true,contentId:b.contentId,sha256:b.sha256,byteCount:b.byteCount}}];"));link(w,exec,done);return w;
+  const done=add(w,code('QA receipt',"const a=$input.first().json,b=$('Verify approved JPEG checksum').first().json;if(!b.verified||a.status!=='validated_only'||a.publicPublishingEnabled!==false||a.contentId!==b.contentId)throw Error('Dry run validation mismatch');return [{json:{passed:true,contentId:b.contentId,sha256:b.sha256,byteCount:b.byteCount}}];"));link(w,exec,done);
+  const kit=add(w,{name:'QA ImageKit credential read only',id:randomUUID(),type:'n8n-nodes-base.httpRequest',typeVersion:4.2,parameters:{method:'GET',url:'https://api.imagekit.io/v1/files?limit=1',authentication:'genericCredentialType',genericAuthType:'httpBasicAuth',options:{timeout:20000,response:{response:{fullResponse:true}}}},credentials:clone(archiveTemplate.credentials)});
+  link(w,done,kit);
+  const kitDone=add(w,code('QA ImageKit receipt',"const d=$input.first().json;if(Number(d.statusCode)!==200)throw Error('ImageKit credential read not confirmed');return [{json:{imageKitVerified:true}}];"));link(w,kit,kitDone);
+  const ytCred=node(shared,'Public YouTube Upload').credentials?.youTubeOAuth2Api;
+  if(ytCred?.id){const yt=add(w,{name:'QA YouTube Community pilot read only',id:randomUUID(),type:'n8n-nodes-base.httpRequest',typeVersion:4.2,onError:'continueRegularOutput',parameters:{method:'GET',url:'https://youtube.googleapis.com/youtube/v3/posts',authentication:'predefinedCredentialType',nodeCredentialType:'youTubeOAuth2Api',sendQuery:true,queryParameters:{parameters:[{name:'part',value:'snippet'},{name:'channelId',value:'UC94DuSvAGuniOIsN3Qkvx6w'},{name:'maxResults',value:'1'}]},options:{timeout:20000,response:{response:{fullResponse:true,neverError:true}}}},credentials:{youTubeOAuth2Api:clone(ytCred)}});link(w,kitDone,yt);const ytDone=add(w,code('QA Community capability receipt',"const d=$input.first().json;return [{json:{statusCode:Number(d.statusCode??0),available:Number(d.statusCode)===200}}];"));link(w,yt,ytDone);}
+  return w;
  }
  const archive=copy(w,archiveTemplate,'Archive approved JPEG');
  archive.parameters.sendBody=true;archive.parameters.contentType='multipart-form-data';archive.parameters.bodyParameters={parameters:[{parameterType:'formBinaryData',name:'file',inputDataFieldName:'data'},{name:'fileName',value:exp("$('Select approved date').first().json.content_id+'.jpg'")}]};archive.retryOnFail=false;
@@ -209,7 +228,7 @@ async function qa(shared,quiz,candidate){
    if(ex.status!=='success'){const d=x.data?.resultData;throw Error('QA failed at '+(d?.error?.node?.name??d?.lastNodeExecuted??'unknown')+'; '+String(d?.error?.message??'').replace(/https?:\/\/\S+|[A-Za-z0-9_-]{35,}/g,'[redacted]').slice(0,100));}
    const r=x.data?.resultData?.runData?.['QA receipt']?.at(-1)?.data?.main?.[0]?.[0]?.json;
    if(!r?.passed)throw Error('QA did not read and verify approved source plus shared validation');
-   console.log('PRIVATE EXACT SOURCE QA PASSED',JSON.stringify({contentId:r.contentId,sha256:r.sha256,byteCount:r.byteCount,noPublicPosting:true}));return;
+   const result=x.data?.resultData?.runData;const ik=result?.['QA ImageKit receipt']?.at(-1)?.data?.main?.[0]?.[0]?.json;const yt=result?.['QA Community capability receipt']?.at(-1)?.data?.main?.[0]?.[0]?.json;if(!ik?.imageKitVerified)throw Error('ImageKit credential not verified');console.log('PRIVATE EXACT SOURCE QA PASSED',JSON.stringify({contentId:r.contentId,checksumVerified:true,byteCount:r.byteCount,metaAccountIdentitiesVerified:true,imageKitCredentialVerified:true,communityCapability:yt??null,noPublicPosting:true}));return;
   }
   throw Error('QA timed out');
  }finally{await dispose(parent);await dispose(child);}
