@@ -67,7 +67,8 @@ const verifyChunks=shaCode+String.raw`
 const r=$('Select approved date').first().json;
 const rows=$input.first().json.values;
 if(!Array.isArray(rows)||rows.length!==r.chunk_end-r.chunk_start+1)throw Error('Exact image chunks missing');
-for(let i=0;i<rows.length;i++)if(String(rows[i][0])!==r.date_ist||Number(rows[i][1])!==i||! /^[A-Za-z0-9+/]+={0,2}$/.test(String(rows[i][2])))throw Error('Invalid ordered chunk '+i);
+const asDate=v=>typeof v==='number'&&Number.isInteger(v)?new Date((v-25569)*86400000).toISOString().slice(0,10):String(v);
+for(let i=0;i<rows.length;i++)if(asDate(rows[i][0])!==r.date_ist||Number(rows[i][1])!==i||! /^[A-Za-z0-9+/]+={0,2}$/.test(String(rows[i][2])))throw Error('Invalid ordered chunk '+i);
 const b=Buffer.from(rows.map(x=>x[2]).join(''),'base64');
 if(b.length!==r.size_bytes||b[0]!==255||b[1]!==216||b[b.length-2]!==255||b[b.length-1]!==217||sha256(b)!==r.sha256)throw Error('Exact image integrity failed');
 return [{json:{verified:true,contentId:r.content_id,sha256:r.sha256,byteCount:b.length,date_ist:r.date_ist},binary:{data:await this.helpers.prepareBinaryData(b,r.content_id+'.jpg','image/jpeg')}}];
