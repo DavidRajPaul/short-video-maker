@@ -115,22 +115,25 @@ function buildShared(shared,daily){
  link(w,igValid,wait);
  const graphVersion=JSON.stringify([node(daily,'IG Create Quote Image Container').parameters.url,node(daily,'IG Publish Quote Image').parameters.url,node(daily,'IG Read Published Quote Permalink').parameters.url]).match(/v\d+\.\d+/)?.[0]??'v23.0';
  const graph='https://graph.facebook.com/'+graphVersion+'/';
+ fbPost.parameters.url=graph+'1106897059166536/photos';igCreate.parameters.url=graph+'17841432429680254/media';
  const igStatus=copy(w,node(daily,'IG Read Published Quote Permalink'),'Photo IG check');quiet(igStatus);
  igStatus.parameters.method='GET';igStatus.parameters.url=exp(JSON.stringify(graph)+" + $('Photo IG container ID').first().json.id");
- const q=igStatus.parameters.queryParameters?.parameters;if(!q?.some(x=>x.name==='access_token'))throw Error('Missing existing Meta token reference');
+ const q=igCreate.parameters.queryParameters?.parameters;if(!q?.some(x=>x.name==='access_token'))throw Error('Missing existing Meta token reference');
+ igStatus.parameters.sendQuery=true;igStatus.parameters.sendHeaders=false;igStatus.parameters.queryParameters={parameters:[]};
  igStatus.parameters.queryParameters.parameters=q.filter(x=>x.name==='access_token').concat([{name:'fields',value:'status_code'}]);igStatus.parameters.sendBody=false;
  link(w,wait,igStatus.name);
  const igReady=iff(w,'Photo IG ready?',exp("String($json.status_code??'')"),'FINISHED');link(w,igStatus.name,igReady);
- const igPublish=copy(w,node(daily,'IG Publish Quote Image'),'Photo IG publish');quiet(igPublish);fields(igPublish,'creation_id',ref('Photo IG container ID','id'));link(w,igReady,igPublish.name);
+ const igPublish=copy(w,node(daily,'IG Publish Quote Image'),'Photo IG publish');quiet(igPublish);igPublish.parameters.url=graph+'17841432429680254/media_publish';fields(igPublish,'creation_id',ref('Photo IG container ID','id'));link(w,igReady,igPublish.name);
  const igPublished=iff(w,'Photo IG publish returned ID?',exp("/^\\d+$/.test(String($json.id??''))?'yes':'no'"),'yes');link(w,igPublish.name,igPublished);
  const igPermalink=copy(w,node(daily,'IG Read Published Quote Permalink'),'Photo IG permalink');quiet(igPermalink);
- igPermalink.parameters.method='GET';igPermalink.parameters.url=exp(JSON.stringify(graph)+" + $('Photo IG publish').first().json.id");igPermalink.parameters.queryParameters.parameters=igPermalink.parameters.queryParameters.parameters.filter(x=>x.name==='access_token').concat([{name:'fields',value:'id,permalink'}]);igPermalink.parameters.sendBody=false;
+ igPermalink.parameters.method='GET';igPermalink.parameters.url=exp(JSON.stringify(graph)+" + $('Photo IG publish').first().json.id");igPermalink.parameters.sendQuery=true;igPermalink.parameters.sendHeaders=false;igPermalink.parameters.queryParameters={parameters:[]};igPermalink.parameters.queryParameters.parameters=q.filter(x=>x.name==='access_token').concat([{name:'fields',value:'id,permalink'}]);igPermalink.parameters.sendBody=false;
  link(w,igPublished,igPermalink.name);
  const fbId=add(w,code('Photo FB result ID',"const d=$input.first().json;const post=String(d.post_id??'');const id=String(d.id??'');return [{json:{id:post||id,valid:/^\\d+(?:_\\d+)?$/.test(post||id)?'yes':'no',isPost:!!post}}];"));link(w,fbPost.name,fbId);
  const fbValid=iff(w,'Photo FB returned ID?',exp('$json.valid'),'yes');link(w,fbId,fbValid);
  const fbPermalink=copy(w,node(daily,'IG Read Published Quote Permalink'),'Photo FB permalink');quiet(fbPermalink);
  // Use FB token reference from the proven photo publisher, not the IG request.
  fbPermalink.parameters.method='GET';fbPermalink.parameters.url=exp(JSON.stringify(graph)+" + $('Photo FB result ID').first().json.id");
+ fbPermalink.parameters.sendQuery=true;fbPermalink.parameters.sendHeaders=false;fbPermalink.parameters.queryParameters={parameters:[]};
  fbPermalink.parameters.queryParameters.parameters=clone(fbPost.parameters.queryParameters.parameters.filter(x=>x.name==='access_token')).concat([{name:'fields',value:exp("$('Photo FB result ID').first().json.isPost?'id,permalink_url':'id,link'")}]);fbPermalink.parameters.sendBody=false;link(w,fbValid,fbPermalink.name);
  const fbOut=add(w,code('Photo FB verified result',"const d=$input.first().json;const id=String($('Photo FB result ID').first().json.id);const url=String(d.permalink_url??d.link??'');return [{json:{platform:'facebook',remoteId:id,remoteUrl:url,status:/^https:\\/\\/(?:www\\.)?facebook\\.com\\//i.test(url)?'published':'uncertain'}}];"));
  link(w,fbPermalink.name,fbOut);
