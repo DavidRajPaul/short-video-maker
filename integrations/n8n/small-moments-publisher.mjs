@@ -25,7 +25,7 @@ if(p.contentType==='small_moments'){
  const contentId=String(p.contentId??'');
  const description=String(p.description??'');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||contentId!=='small-moments-'+date||p.approval!=='APPROVED'||! /^[a-f0-9]{64}$/.test(String(p.sha256??'')))throw Error('Invalid approved image identity');
- if(!/^https:\/\/ik\.imagekit\.io\/[A-Za-z0-9/_-]+\.jpe?g$/i.test(imageUrl))throw Error('Expected archived ImageKit JPEG');
+ if(!/^https:\/\/ik\.imagekit\.io\/[A-Za-z0-9/_-]+\.jpe?g(?:\?tr=orig-true)?$/i.test(imageUrl))throw Error('Expected archived ImageKit JPEG');
  if(!['validatePhoto','publishFacebookPhoto','publishInstagramPhoto'].includes(mode)||description.length<5||description.length>2000)throw Error('Invalid photo publishing request');
  if(mode!=='validatePhoto'){
    const now=new Date(Date.now()+19800000).toISOString();
@@ -79,7 +79,7 @@ const b=await this.helpers.getBinaryDataBuffer(0,'data');
 if(b.length!==r.size_bytes||sha256(b)!==r.sha256)throw Error('ImageKit did not return identical approved bytes');
 const imageUrl=String($('Archive approved JPEG').first().json.url??'');
 if(!/^https:\/\/ik\.imagekit\.io\/[A-Za-z0-9/_-]+\.jpe?g$/i.test(imageUrl))throw Error('Invalid ImageKit JPEG URL');
-return [{json:{imageUrl,contentId:r.content_id,contentType:'small_moments',date_ist:r.date_ist,approval:r.approval,sha256:r.sha256}}];
+return [{json:{imageUrl:imageUrl+'?tr=orig-true',contentId:r.content_id,contentType:'small_moments',date_ist:r.date_ist,approval:r.approval,sha256:r.sha256}}];
 `;
 function buildShared(shared,daily){
  const w={name:shared.name,nodes:clone(shared.nodes),connections:clone(shared.connections),settings:clone(shared.settings)};
@@ -182,19 +182,23 @@ function buildParent(shared,quiz,childId=SHARED,qa=false){
   const qaInput=add(w,code('QA photo input',"const r=$('Select approved date').first().json;return [{json:{contentType:'small_moments',contentId:r.content_id,date_ist:r.date_ist,approval:r.approval,sha256:r.sha256,imageUrl:'https://ik.imagekit.io/irqcgfg1j/small-moments-validation.jpg',description:r.facebook_caption,mode:'validatePhoto'}}];"));link(w,verify,qaInput);
   const exec=add(w,{name:'Dry run shared photo publisher',id:randomUUID(),type:'n8n-nodes-base.executeWorkflow',typeVersion:1.3,parameters:{source:'database',workflowId:{__rl:true,value:childId,mode:'id'},mode:'once',options:{waitForSubWorkflow:true}}});link(w,qaInput,exec);
   const done=add(w,code('QA receipt',"const a=$input.first().json,b=$('Verify approved JPEG checksum').first().json;if(!b.verified||a.status!=='validated_only'||a.publicPublishingEnabled!==false||a.contentId!==b.contentId)throw Error('Dry run validation mismatch');return [{json:{passed:true,contentId:b.contentId,sha256:b.sha256,byteCount:b.byteCount}}];"));link(w,exec,done);
+  const legacyInput=add(w,code('QA existing video input',"return [{json:{contentId:'small-moments-regression-qa',contentType:'generic',videoUrl:'https://ik.imagekit.io/irqcgfg1j/qa-placeholder.mp4',title:'Legacy validation check',description:'Testing existing shared video validation only.',tags:['GraceInAMinute'],mode:'validateOnly'}}];"));
+  link(w,done,legacyInput);
+  const legacyExec=add(w,{name:'QA legacy video validate only',id:randomUUID(),type:'n8n-nodes-base.executeWorkflow',typeVersion:1.3,parameters:{source:'database',workflowId:{__rl:true,value:childId,mode:'id'},mode:'once',options:{waitForSubWorkflow:true}}});link(w,legacyInput,legacyExec);
+  const legacyDone=add(w,code('QA legacy video receipt',"const d=$input.first().json;if(d.status!=='validated_only'||d.publicPublishingEnabled!==false)throw Error('Legacy video validation regression');return [{json:{legacyValidated:true}}];"));link(w,legacyExec,legacyDone);
   // The existing credential is domain-restricted to upload.imagekit.io.
   // Test only its permitted upload endpoint, with an anonymous private 1x1 PNG.
-  const synthetic=add(w,code('QA synthetic private pixel',"const b=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN70AAAAASUVORK5CYII=','base64');return [{json:{name:'small-moments-private-qa-'+Date.now()+'.png'},binary:{data:await this.helpers.prepareBinaryData(b,'qa.png','image/png')}}];"));link(w,done,synthetic);
+  const synthetic=add(w,code('QA synthetic private pixel',"const b=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN70AAAAASUVORK5CYII=','base64');return [{json:{name:'small-moments-private-qa-'+Date.now()+'.png'},binary:{data:await this.helpers.prepareBinaryData(b,'qa.png','image/png')}}];"));link(w,legacyDone,synthetic);
   const kit=copy(w,archiveTemplate,'QA ImageKit private test upload');kit.parameters.sendBody=true;kit.parameters.contentType='multipart-form-data';kit.parameters.bodyParameters={parameters:[{parameterType:'formBinaryData',name:'file',inputDataFieldName:'data'},{name:'fileName',value:exp('$json.name')},{name:'isPrivateFile',value:'true'}]};kit.retryOnFail=false;link(w,synthetic,kit.name);
   const kitDone=add(w,code('QA ImageKit receipt',"const d=$input.first().json;if(!d.fileId||!String(d.url??'').startsWith('https://ik.imagekit.io/'))throw Error('ImageKit private test upload not confirmed');return [{json:{imageKitVerified:true}}];"));link(w,kit.name,kitDone);
   const ytCred=node(shared,'Public YouTube Upload').credentials?.youTubeOAuth2Api;
-  if(ytCred?.id){const yt=add(w,{name:'QA YouTube Community pilot read only',id:randomUUID(),type:'n8n-nodes-base.httpRequest',typeVersion:4.2,onError:'continueRegularOutput',parameters:{method:'GET',url:'https://www.googleapis.com/youtube/v3/posts',authentication:'predefinedCredentialType',nodeCredentialType:'youTubeOAuth2Api',sendQuery:true,queryParameters:{parameters:[{name:'part',value:'snippet'},{name:'channelId',value:'UC94DuSvAGuniOIsN3Qkvx6w'},{name:'maxResults',value:'1'}]},options:{timeout:20000,response:{response:{fullResponse:true,neverError:true}}}},credentials:{youTubeOAuth2Api:clone(ytCred)}});link(w,kitDone,yt);const ytDone=add(w,code('QA Community capability receipt',"const d=$input.first().json;return [{json:{statusCode:Number(d.statusCode??0),available:Number(d.statusCode)===200}}];"));link(w,yt,ytDone);}
+  if(ytCred?.id){const yt=add(w,{name:'QA YouTube Community pilot read only',id:randomUUID(),type:'n8n-nodes-base.httpRequest',typeVersion:4.2,onError:'continueRegularOutput',parameters:{method:'GET',url:'https://youtube.googleapis.com/youtube/v3/posts',authentication:'predefinedCredentialType',nodeCredentialType:'youTubeOAuth2Api',sendQuery:true,queryParameters:{parameters:[{name:'part',value:'snippet'},{name:'channelId',value:'UC94DuSvAGuniOIsN3Qkvx6w'},{name:'maxResults',value:'1'}]},options:{timeout:20000,response:{response:{fullResponse:true,neverError:true}}}},credentials:{youTubeOAuth2Api:clone(ytCred)}});link(w,kitDone,yt);const ytDone=add(w,code('QA Community capability receipt',"const d=$input.first().json;return [{json:{statusCode:Number(d.statusCode??0),available:Number(d.statusCode)===200}}];"));link(w,yt,ytDone);}
   return w;
  }
  const archive=copy(w,archiveTemplate,'Archive approved JPEG');
  archive.parameters.sendBody=true;archive.parameters.contentType='multipart-form-data';archive.parameters.bodyParameters={parameters:[{parameterType:'formBinaryData',name:'file',inputDataFieldName:'data'},{name:'fileName',value:exp("$('Select approved date').first().json.content_id+'.jpg'")}]};archive.retryOnFail=false;
  link(w,verify,archive.name);
- const remote=add(w,{name:'Read archived JPEG',id:randomUUID(),type:'n8n-nodes-base.httpRequest',typeVersion:4.2,parameters:{method:'GET',url:exp("$json.url"),sendHeaders:true,headerParameters:{parameters:[{name:'Accept',value:'image/jpeg'}]},options:{timeout:60000,response:{response:{responseFormat:'file',outputPropertyName:'data'}}}}});link(w,archive.name,remote);
+ const remote=add(w,{name:'Read archived JPEG',id:randomUUID(),type:'n8n-nodes-base.httpRequest',typeVersion:4.2,parameters:{method:'GET',url:exp("(() => { const u=String($json.url??''); if(!/^https:\\/\\/ik\\.imagekit\\.io\\/[A-Za-z0-9/_-]+\\.jpe?g$/i.test(u)) throw new Error('Invalid archive URL'); return u+'?tr=orig-true'; })()"),sendHeaders:true,headerParameters:{parameters:[{name:'Accept',value:'image/jpeg'}]},options:{timeout:60000,response:{response:{responseFormat:'file',outputPropertyName:'data'}}}}});link(w,archive.name,remote);
  const confirm=add(w,code('Verify archived identical JPEG',readback));link(w,remote,confirm);
  for(const plat of ['facebook','instagram']){
   const mode=plat==='facebook'?'publishFacebookPhoto':'publishInstagramPhoto';
@@ -230,7 +234,7 @@ async function qa(shared,quiz,candidate){
    if(ex.status!=='success'){const d=x.data?.resultData;throw Error('QA failed at '+(d?.error?.node?.name??d?.lastNodeExecuted??'unknown')+'; '+String(d?.error?.message??'').replace(/https?:\/\/\S+|[A-Za-z0-9_-]{35,}/g,'[redacted]').slice(0,100));}
    const r=x.data?.resultData?.runData?.['QA receipt']?.at(-1)?.data?.main?.[0]?.[0]?.json;
    if(!r?.passed)throw Error('QA did not read and verify approved source plus shared validation');
-   const result=x.data?.resultData?.runData;const ik=result?.['QA ImageKit receipt']?.at(-1)?.data?.main?.[0]?.[0]?.json;const yt=result?.['QA Community capability receipt']?.at(-1)?.data?.main?.[0]?.[0]?.json;if(!ik?.imageKitVerified)throw Error('ImageKit credential not verified');console.log('PRIVATE EXACT SOURCE QA PASSED',JSON.stringify({contentId:r.contentId,checksumVerified:true,byteCount:r.byteCount,metaAccountIdentitiesVerified:true,imageKitCredentialVerified:true,communityCapability:yt??null,noPublicPosting:true}));return;
+   const result=x.data?.resultData?.runData;const ik=result?.['QA ImageKit receipt']?.at(-1)?.data?.main?.[0]?.[0]?.json;const yt=result?.['QA Community capability receipt']?.at(-1)?.data?.main?.[0]?.[0]?.json;if(!ik?.imageKitVerified)throw Error('ImageKit credential not verified');console.log('PRIVATE EXACT SOURCE QA PASSED',JSON.stringify({contentId:r.contentId,checksumVerified:true,byteCount:r.byteCount,metaAccountIdentitiesVerified:true,legacyVideoValidated:true,imageKitCredentialVerified:true,communityCapability:yt??null,noPublicPosting:true}));return;
   }
   throw Error('QA timed out');
  }finally{await dispose(parent);await dispose(child);}
