@@ -17,4 +17,4 @@ jobs:
       - run: node integrations/n8n/growth-christmas-now.mjs
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
-          GRACE_APPLY: approved-2026-12-25-post-now-DRYRUN
+          GRACE_APPLY: approved-2026-12-25-post-now
