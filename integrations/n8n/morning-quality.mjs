@@ -588,7 +588,7 @@ export function dateFor(value){const d=value?new Date(value):new Date();if(!Numb
 export function themeFor(date){const [y,m,d]=date.split("-").map(Number);const n=Math.round((Date.UTC(y,m-1,d)-Date.UTC(2026,11,13))/864e5);const i=((n%30)+30)%30;const raw=THEMES[i],season=m===12||(m===1&&d<=6)||(m===11&&d>=29);const t=raw.season&&!season&&raw.off?raw.off:raw;return {i,cycle:((Math.floor(n/30)%2)+2)%2,season,t};}
 export function tokenSimilarity(a,b){const x=norm(a).split(" "),y=norm(b).split(" ");const grams=words=>new Set(words.slice(0,-2).map((_,i)=>words.slice(i,i+3).join(" ")));const A=grams(x), B=grams(y);let hits=0;for(const g of A)if(B.has(g))hits++;return hits/Math.max(1,Math.min(A.size,B.size));}
 export function near(a,b){const x=norm(a),y=norm(b);if(!x||!y)return false;return x===y||(Math.min(x.length,y.length)>35&&(x.includes(y)||y.includes(x)))||tokenSimilarity(x,y)>=0.55;}
-export function themeMatch(i,s){const a=BANK[i][2];const v=norm(s);if(!new RegExp(a,"i").test(v))return false;
+export function themeMatch(i,s){const a=BANK[i][2];const v=norm(s).replace(/^(?:lord jesus|dear lord|dear god|heavenly father|merciful father|lord|father|jesus|god)\s+/,"");if(!new RegExp(a,"i").test(v))return false;
  if(i===9)return /\b(parent|mother|father|elderly|elder|caregiver)\b/.test(v)&&/\b(care|caregiver|caring|aging|elderly|help|dignity|tired|exhaustion)\b/.test(v);
  if(i===11)return /\b(child|son|daughter)\b/.test(v)&&/\b(far|away|distance|distant|home|city|journey)\b/.test(v);
  if(i===10)return /\b(grief|grieve|grieving|loss|gone|died|miss|memory|empty chair|sorrow)\b/.test(v);
@@ -611,7 +611,7 @@ export function choose(date,j,sd){const selected=themeFor(date),{i,cycle,t}=sele
  const stored=sd?.graceMorningQuality?.recent||[];const prev=stored.find(r=>r.date===date);const history=[...SEED,...stored].filter(r=>r.date!==date&&r.date>=cutoff);
  const used=new Set(history.map(r=>norm(r.title)));
  const titles=[row[0],row[1]];if(i===10&&!selected.season)titles[0]="Missing Someone Today";
- if(prev&&typeof prev.hook==="string"&&prayerLike(prev.prayer)&&prev.index===i){return {...prev,terms:t.terms,angle:t.angle};}
+ if(prev&&typeof prev.hook==="string"&&prayerLike(prev.prayer)&&prev.index===i&&themeMatch(i,prev.hook)&&themeMatch(i,prev.prayer)){return {...prev,terms:t.terms,angle:t.angle};}
  const candidateHook=String(j?.hook??"").trim();
  const candidatePrayer=[j?.final_motivation,j?.payoff_reveal,j?.life_application].map(x=>String(x??"").trim()).find(prayerLike)||"";
  let picked;
@@ -650,7 +650,7 @@ export function applyNarration(j){const r=j.morningQuality;if(!r||!r.text||!j.re
  const sad=[8,9,10,11,14,27].includes(r.index);const scene=j.renderPayload.scenes[0];scene.text=r.text;scene.searchTerms=[...r.terms];scene.narration={segments:[{text:r.hook,delivery:sad?"gentle":"reflective",pauseAfterMs:sad?460:300},{text:r.prayer,delivery:sad?"gentle":"reverent",pauseAfterMs:sad?850:650}]};
  const c=j.renderPayload.config;c.coverTitle=r.title;c.speechSpeed=sad?0.84:0.88;c.narrationProfile={mood:sad?"reflective":"warm",intensity:65};return j;
 }
-export function verifyFinal(j){const r=j.morningQuality,p=j.videoRequest;if(!r||!p?.scenes?.length)throw Error("Morning final contract missing");
+export function verifyFinal(j){const r=j.morningQuality,p=j.videoRequest;if(!r||!p?.scenes?.length||!themeMatch(r.index,r.hook)||!themeMatch(r.index,r.prayer))throw Error("Morning final contract missing or off-theme");
  const spoken=p.scenes.map(s=>s.text).join(" ");if(norm(spoken)!==norm(r.text))throw Error("Morning final script differs from approved gate");
  const segments=p.scenes.flatMap(s=>s.narration?.segments||[]);if(segments.length!==2||norm(segments.map(s=>s.text).join(" "))!==norm(spoken))throw Error("Morning narration segments not preserved");
  if(p.config?.coverTitle!==r.title||p.config?.speechSpeed!==([8,9,10,11,14,27].includes(r.index)?0.84:0.88)||p.config?.narrationProfile?.intensity!==65)throw Error("Morning headline or delivery mismatch");return j;
