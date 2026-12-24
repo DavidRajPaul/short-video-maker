@@ -1,0 +1,28 @@
+name: Reconcile Christmas Eve publish attempt
+on:
+  push:
+    branches: [ops/christmas-eve-reflection-2026-12-24]
+    paths: [.github/workflows/christmas-eve-reconcile.yml]
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read existing one-time execution status only
+        env:
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          const base='https://meetdavidraj7.n8n-wsk.com/api/v1',key=process.env.N8N_API_KEY;
+          async function get(path){const r=await fetch(base+path,{headers:{'X-N8N-API-KEY':key,Accept:'application/json'},signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+          const id='du8Ca1J6aNmFIYiC';
+          let data;
+          for(let i=0;i<5;i++){try{data=await get('/executions?workflowId='+id+'&limit=3');break}catch(e){console.log('Status check unavailable',e.message);await new Promise(r=>setTimeout(r,6000));}}
+          if(!data)throw Error('Status still unavailable');
+          console.log('EXECUTION SUMMARY',JSON.stringify((data.data??[]).map(x=>({id:x.id,status:x.status,startedAt:x.startedAt,stoppedAt:x.stoppedAt}))));
+          const e=data.data?.[0];if(e&&['error','crashed','canceled'].includes(e.status)){
+            try{const x=await get('/executions/'+e.id+'?includeData=true');const d=x.data?.resultData;const msg=String(d?.error?.message??'');console.log('FAILED STAGE',String(d?.error?.node?.name??d?.lastNodeExecuted??'unknown').replace(/[^a-zA-Z0-9 _-]/g,'').slice(0,100));console.log('ERROR CLASS',/memory|heap|payload|size|too large|limit/i.test(msg)?'memory_or_size':/checksum|integrity|chunk|exact/i.test(msg)?'integrity':/timeout|timed out/i.test(msg)?'timeout':/credential|permission|unauthor/i.test(msg)?'auth':/not found|404/i.test(msg)?'not_found':'other');console.log('COMPLETED NODES',Object.keys(d?.runData??{}).map(s=>s.replace(/[^a-zA-Z0-9 _-]/g,'')).join('; '));}catch(e){console.log('Error stage unavailable',e.message)}
+          }
+          JS
