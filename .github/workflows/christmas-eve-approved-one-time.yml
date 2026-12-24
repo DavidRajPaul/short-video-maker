@@ -18,3 +18,5 @@ jobs:
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
         run: node integrations/n8n/christmas-eve-approved-one-time.mjs
+
+# Confirmed crash before any archive or platform claim; one lighter retry.
