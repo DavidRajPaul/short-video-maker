@@ -20,3 +20,5 @@ jobs:
         run: node integrations/n8n/christmas-eve-approved-one-time.mjs
 
 # Confirmed crash before any archive or platform claim; one lighter retry.
+
+# Previous retry stopped before trigger; deactivate prior temporary webhook then continue.
