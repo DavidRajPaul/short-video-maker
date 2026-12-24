@@ -1,4 +1,4 @@
-name: Inspect archived approved MP4
+name: Read Christmas Eve Facebook processing status
 on:
   push:
     branches: [ops/christmas-eve-reflection-2026-12-24]
@@ -10,16 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Check known failed execution without making a new upload
+      - name: Inspect existing shared-publisher child, no new upload
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
         run: |
           node --input-type=module <<'JS'
           const base='https://meetdavidraj7.n8n-wsk.com/api/v1',key=process.env.N8N_API_KEY;
-          const r=await fetch(base+'/executions/2714?includeData=true',{headers:{'X-N8N-API-KEY':key,Accept:'application/json'},signal:AbortSignal.timeout(45000)});
-          console.log('EXECUTION READ HTTP',r.status);if(!r.ok)process.exit(0);
-          const x=await r.json(),d=x.data?.resultData,a=d?.runData?.['Archive approved MP4']?.at(-1)?.data?.main?.[0]?.[0]?.json;
-          const url=String(a?.url??'');
-          console.log('Archive shape',JSON.stringify({status:x.status,keys:Object.keys(a??{}),size:a?.size,fileType:a?.fileType,validUrl:/^https:\/\/ik\.imagekit\.io\/[^\s?#]+\.mp4$/.test(url),errorCode:d?.error?.httpCode??d?.error?.statusCode??null,errorClass:/404|not found/i.test(String(d?.error?.message??''))?'not_found':/403|forbidden/i.test(String(d?.error?.message??''))?'forbidden':/url/i.test(String(d?.error?.message??''))?'url':'other'}));
-          if(/^https:\/\/ik\.imagekit\.io\/[^\s?#]+\.mp4$/.test(url)){console.log('ARCHIVED PUBLIC VIDEO URL',url);for(const u of [url,url+'?tr=orig-true']){const q=await fetch(u,{method:'HEAD',signal:AbortSignal.timeout(20000)});console.log('ARCHIVE HEAD',q.status,q.headers.get('content-length'),q.headers.get('content-type'));}}
+          const r=await fetch(base+'/executions/2719?includeData=true',{headers:{'X-N8N-API-KEY':key,Accept:'application/json'},signal:AbortSignal.timeout(45000)});
+          console.log('FACEBOOK EXECUTION READ',r.status);if(!r.ok)process.exit(0);
+          const x=await r.json(),d=x.data?.resultData,rd=d?.runData??{};
+          console.log('FACEBOOK CHILD STATUS',JSON.stringify({status:x.status,lastNode:d?.lastNodeExecuted,nodes:Object.keys(rd)}));
+          for(const [name,records] of Object.entries(rd)){if(!/FB|Facebook/.test(name))continue;const a=records.at(-1)?.data?.main?.flat()?.filter(Boolean)?.[0]?.json;if(!a)continue;const obj={};for(const k of ['fb_video_id','fb_reel_url','fb_ready','fb_failed','fb_status','fb_attempt','video_id','success','status','processing_phase','publishing_phase'])if(Object.hasOwn(a,k))obj[k]=a[k];if(Object.keys(obj).length)console.log('FACEBOOK NODE RESULT',name,JSON.stringify(obj));}
           JS
