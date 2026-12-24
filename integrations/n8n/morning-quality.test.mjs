@@ -21,7 +21,7 @@ test("60-day rotation, no repeated opening and both variants; retry same day is 
 });
 test("Christmas gratitude fallback stays on-topic and title, script, metadata and narration agree",()=>{
  const date="2026-12-25",rec=choose(date,{hook:"generic",final_motivation:"Lord, help me. Amen."},null);assert.equal(rec.index,12);assert.ok(rec.hook.includes("Christmas"));
- const parsed=applyParsed({format:"morning_prayer",fatal:true},rec);assert.equal(parsed.fatal,undefined);assert.equal(parsed.hook,rec.hook);assert.equal(parsed.final_motivation,rec.prayer);assert.equal(parsed.payoff_reveal,"");
+ const parsed=applyParsed({format:"morning_prayer",fatal:true},rec);assert.equal(parsed.fatal,undefined);assert.equal(parsed.hook,rec.hook);assert.equal(parsed.final_motivation,rec.prayer);assert.equal(parsed.payoff_reveal,rec.prayer);
  const mapped=applyMapped({...parsed,videoRequest:{config:{speechSpeed:.85}},renderConfig:{voice:"af_heart"}});assert.equal(mapped.videoRequest.scenes.map(s=>s.text).join(" "),rec.text);assert.equal(mapped.prayerText,rec.text);
  const narrated=applyNarration({...mapped,renderPayload:{config:{voice:"af_heart",musicVolume:"low"},scenes:[{text:"old text"}]}});assert.equal(narrated.renderPayload.config.voice,"af_heart");assert.equal(narrated.renderPayload.config.musicVolume,"low");assert.equal(narrated.renderPayload.scenes[0].narration.segments[0].delivery,"reflective");assert.equal(narrated.renderPayload.scenes[0].narration.segments[1].delivery,"reverent");assert.equal(narrated.renderPayload.config.speechSpeed,.88);assert.doesNotThrow(()=>verifyFinal({...narrated,videoRequest:narrated.renderPayload}));
  assert.throws(()=>verifyFinal({...narrated,videoRequest:{...narrated.renderPayload,scenes:[{text:"wrong"}]}}),/differs/);
