@@ -5,7 +5,7 @@ const CHILD='UyXSFUjWdkjuqK1p',QUIZ='nB10Ub0ZIxCe5gHI';
 if(!KEY)throw Error('Missing n8n credential');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function api(path,method='GET',body){const res=await fetch(API+path,{method,headers:{'X-N8N-API-KEY':KEY,Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(45000)});if(!res.ok)throw Error(method+' n8n HTTP '+res.status);const t=await res.text();return t?JSON.parse(t):{}}
-const previous=(await api('/executions?workflowId=du8Ca1J6aNmFIYiC&limit=1')).data?.[0];if(previous?.id!=='2713'||previous.status!=='crashed')throw Error('Prior attempt not conclusively crashed; refuse duplicate');const old=await api('/workflows/du8Ca1J6aNmFIYiC');if(old.active)throw Error('Previous temporary trigger still active');
+const previous=(await api('/executions?workflowId=du8Ca1J6aNmFIYiC&limit=1')).data?.[0];if(previous?.id!=='2713'||previous.status!=='crashed')throw Error('Prior attempt not conclusively crashed; refuse duplicate');let old=await api('/workflows/du8Ca1J6aNmFIYiC');if(old.active){await api('/workflows/du8Ca1J6aNmFIYiC/deactivate','POST');old=await api('/workflows/du8Ca1J6aNmFIYiC');}if(old.active)throw Error('Previous temporary trigger still active');console.log('Previous crashed trigger verified inactive');
 const [shared,quiz]=await Promise.all([api('/workflows/'+CHILD),api('/workflows/'+QUIZ)]);
 if(!shared.active||!shared.activeVersionId||!quiz.active)throw Error('Existing live shared publisher or archive source unavailable');
 const find=(w,n)=>{const x=w.nodes.find(x=>x.name===n);if(!x)throw Error('Expected source node missing: '+n);return x};
