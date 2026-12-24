@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   preflight:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'grace/morning-quality-2026-12-25' && github.event.before == '99ee2c2b13683f950edc748b899b1a2f84846110'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'grace/morning-quality-2026-12-25' && github.event.before == '603eda50700e892462fb175eb9af58ba95cfbace'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     env:
