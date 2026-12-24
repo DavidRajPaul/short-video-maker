@@ -17,6 +17,7 @@ jobs:
       - name: Read existing platform connections
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+          APPLY_COMMENT_WATCH: 'true'
         run: node integrations/n8n/grace-comment-audit.mjs
 
 # Correct existing Instagram credential reference; one-time retry.
@@ -26,3 +27,5 @@ jobs:
 # Include the existing read-only settings node.
 
 # Passive Code node compatibility.
+
+# One-time activation of tested read-only inbox sync.
