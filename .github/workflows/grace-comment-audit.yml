@@ -1,8 +1,6 @@
 name: Grace private comment audit
 on:
-  push:
-    branches: [ops/grace-comment-audit-2026-12-24]
-    paths: [.github/workflows/grace-comment-audit.yml]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -14,18 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Read existing platform connections
+      - name: Read existing platform connections (no activation)
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
-          APPLY_COMMENT_WATCH: 'true'
         run: node integrations/n8n/grace-comment-audit.mjs
-
-# Correct existing Instagram credential reference; one-time retry.
-
-# Safe credential-reference diagnostic.
-
-# Include the existing read-only settings node.
-
-# Passive Code node compatibility.
-
-# One-time activation of tested read-only inbox sync.
