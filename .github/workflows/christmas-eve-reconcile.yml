@@ -1,4 +1,4 @@
-name: Reconcile Christmas Eve publish attempt
+name: Inspect archived approved MP4
 on:
   push:
     branches: [ops/christmas-eve-reflection-2026-12-24]
@@ -8,23 +8,18 @@ permissions:
 jobs:
   reconcile:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 3
     steps:
-      - name: Read existing one-time execution status only
+      - name: Check known failed execution without making a new upload
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
         run: |
           node --input-type=module <<'JS'
           const base='https://meetdavidraj7.n8n-wsk.com/api/v1',key=process.env.N8N_API_KEY;
-          async function get(path){const r=await fetch(base+path,{headers:{'X-N8N-API-KEY':key,Accept:'application/json'},signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
-          const id='du8Ca1J6aNmFIYiC';
-          let data;
-          for(let i=0;i<20;i++){try{data=await get('/executions?workflowId='+id+'&limit=3');const latest=data.data?.[0];console.log('Poll status',latest?.status??'no execution');if(latest&&['success','error','crashed','canceled'].includes(latest.status))break;await new Promise(r=>setTimeout(r,7000));}catch(e){console.log('Status check unavailable',e.message);await new Promise(r=>setTimeout(r,6000));}}
-          if(!data)throw Error('Status still unavailable');
-          console.log('EXECUTION SUMMARY',JSON.stringify((data.data??[]).map(x=>({id:x.id,status:x.status,startedAt:x.startedAt,stoppedAt:x.stoppedAt}))));
-          const e=data.data?.[0];if(e&&['error','crashed','canceled'].includes(e.status)){
-            try{const x=await get('/executions/'+e.id+'?includeData=true');const d=x.data?.resultData;const msg=String(d?.error?.message??'');console.log('FAILED STAGE',String(d?.error?.node?.name??d?.lastNodeExecuted??'unknown').replace(/[^a-zA-Z0-9 _-]/g,'').slice(0,100));console.log('ERROR CLASS',/memory|heap|payload|size|too large|limit/i.test(msg)?'memory_or_size':/checksum|integrity|chunk|exact/i.test(msg)?'integrity':/timeout|timed out/i.test(msg)?'timeout':/credential|permission|unauthor/i.test(msg)?'auth':/not found|404/i.test(msg)?'not_found':'other');console.log('COMPLETED NODES',Object.keys(d?.runData??{}).map(s=>s.replace(/[^a-zA-Z0-9 _-]/g,'')).join('; '));}catch(e){console.log('Error stage unavailable',e.message)}
-          }
+          const r=await fetch(base+'/executions/2714?includeData=true',{headers:{'X-N8N-API-KEY':key,Accept:'application/json'},signal:AbortSignal.timeout(45000)});
+          console.log('EXECUTION READ HTTP',r.status);if(!r.ok)process.exit(0);
+          const x=await r.json(),d=x.data?.resultData,a=d?.runData?.['Archive approved MP4']?.at(-1)?.data?.main?.[0]?.[0]?.json;
+          const url=String(a?.url??'');
+          console.log('Archive shape',JSON.stringify({status:x.status,keys:Object.keys(a??{}),size:a?.size,fileType:a?.fileType,validUrl:/^https:\/\/ik\.imagekit\.io\/[^\s?#]+\.mp4$/.test(url),errorCode:d?.error?.httpCode??d?.error?.statusCode??null,errorClass:/404|not found/i.test(String(d?.error?.message??''))?'not_found':/403|forbidden/i.test(String(d?.error?.message??''))?'forbidden':/url/i.test(String(d?.error?.message??''))?'url':'other'}));
+          if(/^https:\/\/ik\.imagekit\.io\/[^\s?#]+\.mp4$/.test(url)){console.log('ARCHIVED PUBLIC VIDEO URL',url);for(const u of [url,url+'?tr=orig-true']){const q=await fetch(u,{method:'HEAD',signal:AbortSignal.timeout(20000)});console.log('ARCHIVE HEAD',q.status,q.headers.get('content-length'),q.headers.get('content-type'));}}
           JS
-
-# Poll existing execution only; do not invoke or retry publication.
