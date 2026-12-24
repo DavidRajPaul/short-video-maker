@@ -61,6 +61,8 @@ async function exercise(candidate,date,label){
 const original=await get();
 if(original.activeVersionId!==EXPECTED)throw Error("Active workflow drift; no update");
 const published=activeGraph(original),separated=original.versionId!==original.activeVersionId;
+const validatorCode=node(published,"Validate and Apply Narration").parameters.jsCode;
+for(const needle of ["Narration profile mismatch","Speech speed","speechSpeed","narrationProfile"]){const i=validatorCode.indexOf(needle);if(i>=0){const part=validatorCode.slice(Math.max(0,i-250),i+100);if(!/https?:|credential|password|token|apiKey|secret/i.test(part))console.log("VALIDATOR_CONSTRAINT "+JSON.stringify(part));}}
 const live=prepare({...structuredClone(original),...structuredClone(published)});
 const draft=separated?prepare(structuredClone(original)):null;
 await exercise(live,"2026-12-24","published regression");
