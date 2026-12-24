@@ -1,0 +1,22 @@
+name: Grace morning quality preflight (no writes)
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths: ['.github/workflows/grace-morning-quality-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'grace/morning-quality-2026-12-25' && github.event.before == '2a44993bcd9454bd44bf5b62f23ea1bf46460f16'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test integrations/n8n/morning-quality.test.mjs
+      - run: node integrations/n8n/morning-quality-release.mjs
