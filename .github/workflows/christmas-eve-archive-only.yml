@@ -1,0 +1,20 @@
+name: Christmas Eve verified archive only
+on:
+  push:
+    branches: [ops/christmas-eve-reflection-2026-12-24]
+    paths: [.github/workflows/christmas-eve-archive-only.yml]
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Archive exact approved MP4, verify remote bytes only
+        env:
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+        run: node integrations/n8n/christmas-eve-archive-only.mjs
