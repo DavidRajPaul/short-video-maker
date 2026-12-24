@@ -19,10 +19,12 @@ jobs:
           for i in $(seq 1 60); do S=$(curl -s -m 30 "$B/short-video/$ID/status" | jq -r .status); echo "status=$S"; [ "$S" = ready ] && break; [ "$S" = failed ] && { curl -s "$B/short-video/$ID/status"; exit 1; }; sleep 15; done
           curl -s -m 120 -o preview.mp4 "$B/short-video/$ID"; ls -l preview.mp4
           curl -s -m 60 -o cover.jpg "$B/short-video/$ID/cover.jpg"; ls -l cover.jpg
-      - uses: actions/upload-artifact@v4
-        with:
-          name: christmas-day-preview
-          path: |
-            preview.mp4
-            cover.jpg
-          retention-days: 1
+      - name: Small preview copy for review (printed between markers)
+        run: |
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
+          ffmpeg -v error -y -i preview.mp4 -vf scale=360:-2 -c:v libx264 -crf 30 -preset veryfast -c:a aac -b:a 64k small.mp4
+          for t in 1 5 10 14; do ffmpeg -v error -y -ss $t -i preview.mp4 -frames:v 1 -vf scale=300:-1 f$t.jpg; done
+          ffmpeg -v error -y -i f1.jpg -i f5.jpg -i f10.jpg -i f14.jpg -filter_complex hstack=4 strip.jpg
+          ls -l small.mp4 strip.jpg
+          echo "BEGIN-STRIP"; base64 -w0 strip.jpg; echo; echo "END-STRIP"
+          echo "BEGIN-MP4"; base64 -w0 small.mp4; echo; echo "END-MP4"
