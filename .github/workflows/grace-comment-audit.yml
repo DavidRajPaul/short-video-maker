@@ -24,3 +24,5 @@ jobs:
 # Safe credential-reference diagnostic.
 
 # Include the existing read-only settings node.
+
+# Passive Code node compatibility.
