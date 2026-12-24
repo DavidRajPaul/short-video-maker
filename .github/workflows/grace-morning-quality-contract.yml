@@ -1,0 +1,21 @@
+name: Grace morning spoken-field contract (read only)
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths: ['.github/workflows/grace-morning-quality-contract.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'grace/morning-quality-2026-12-25' && github.event.before == '359a717fc630a55104ce4e3dd4242aae48d698fb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node integrations/n8n/morning-quality-contract.mjs
