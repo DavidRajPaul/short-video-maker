@@ -1,4 +1,4 @@
-name: Read Christmas Eve Facebook processing status
+name: Read Christmas Eve Instagram processing status
 on:
   push:
     branches: [ops/christmas-eve-reflection-2026-12-24]
@@ -16,9 +16,9 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           const base='https://meetdavidraj7.n8n-wsk.com/api/v1',key=process.env.N8N_API_KEY;
-          const r=await fetch(base+'/executions/2719?includeData=true',{headers:{'X-N8N-API-KEY':key,Accept:'application/json'},signal:AbortSignal.timeout(45000)});
-          console.log('FACEBOOK EXECUTION READ',r.status);if(!r.ok)process.exit(0);
+          const r=await fetch(base+'/executions/2720?includeData=true',{headers:{'X-N8N-API-KEY':key,Accept:'application/json'},signal:AbortSignal.timeout(45000)});
+          console.log('INSTAGRAM EXECUTION READ',r.status);if(!r.ok)process.exit(0);
           const x=await r.json(),d=x.data?.resultData,rd=d?.runData??{};
-          console.log('FACEBOOK CHILD STATUS',JSON.stringify({status:x.status,lastNode:d?.lastNodeExecuted,nodes:Object.keys(rd)}));
-          for(const [name,records] of Object.entries(rd)){if(!/FB|Facebook/.test(name))continue;const a=records.at(-1)?.data?.main?.flat()?.filter(Boolean)?.[0]?.json;if(!a)continue;const obj={};for(const k of ['fb_video_id','fb_reel_url','fb_ready','fb_failed','fb_status','fb_attempt','video_id','success','status','processing_phase','publishing_phase'])if(Object.hasOwn(a,k))obj[k]=a[k];if(Object.keys(obj).length)console.log('FACEBOOK NODE RESULT',name,JSON.stringify(obj));}
+          console.log('INSTAGRAM CHILD STATUS',JSON.stringify({status:x.status,lastNode:d?.lastNodeExecuted,nodes:Object.keys(rd)}));
+          for(const [name,records] of Object.entries(rd)){if(!/IG|Instagram/.test(name))continue;const a=records.at(-1)?.data?.main?.flat()?.filter(Boolean)?.[0]?.json;if(!a)continue;const obj={};for(const k of ['ig_media_id','ig_reel_url','ig_status','ig_attempt','id','status_code','status','permalink','success'])if(Object.hasOwn(a,k))obj[k]=a[k];if(Object.keys(obj).length)console.log('INSTAGRAM NODE RESULT',name,JSON.stringify(obj));}
           JS
