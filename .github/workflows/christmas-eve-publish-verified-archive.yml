@@ -1,21 +1,10 @@
-name: Publish verified Christmas Eve archive
+name: Christmas Eve one-time action (retired)
 on:
-  push:
-    branches: [ops/christmas-eve-reflection-2026-12-24]
-    paths: [.github/workflows/christmas-eve-publish-verified-archive.yml]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  publish:
+  retired:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Use existing shared publishing modes for approved archive
-        env:
-          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
-          APPROVED_VIDEO_URL: 'https://ik.imagekit.io/irqcgfg1j/christmas-eve-imperfect-2026-12-24_qM3SYvTQs.mp4?tr=orig-true'
-        run: node integrations/n8n/christmas-eve-publish-verified-archive.mjs
+      - run: echo 'Completed Dec 24: no new archive, publish, or retry.'
