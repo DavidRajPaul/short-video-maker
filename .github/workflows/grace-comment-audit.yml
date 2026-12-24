@@ -22,3 +22,5 @@ jobs:
 # Correct existing Instagram credential reference; one-time retry.
 
 # Safe credential-reference diagnostic.
+
+# Include the existing read-only settings node.
