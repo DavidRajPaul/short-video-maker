@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from urllib.parse import urlsplit
 from urllib.request import build_opener, HTTPRedirectHandler
 
@@ -50,7 +51,10 @@ def probe():
 def local_command(a, target, capabilities):
     if not capabilities["local_24gb_class_detected"]:
         raise Blocked("No 24 GB-class NVIDIA GPU detected; no render was submitted.")
-    repo, ckpt, python = [p.resolve(strict=True) for p in (a.repo,a.checkpoint,a.python)]
+    repo, ckpt = [p.resolve(strict=True) for p in (a.repo,a.checkpoint)]
+    # Do not resolve symlinks here: a venv's bin/python links to the base
+    # interpreter, and following it would silently lose the venv's packages.
+    python = a.python.absolute()
     if not (repo/"generate.py").is_file() or not ckpt.is_dir() or not python.is_file():
         raise Blocked("Point to an audited official checkout, installed Python environment, and existing TI2V-5B checkpoint.")
     required_weights = {"Wan2.2_VAE.pth": 2818839170,
@@ -60,8 +64,10 @@ def local_command(a, target, capabilities):
                         "diffusion_pytorch_model-00003-of-00003.safetensors": 178558176}
     if not all((ckpt/name).is_file() and (ckpt/name).stat().st_size == size
                for name,size in required_weights.items()) or not all((ckpt/name).is_file() for name in
-               ("config.json", "diffusion_pytorch_model.safetensors.index.json")) :
-        raise Blocked("Expected official TI2V-5B model, VAE and encoder weights are not present.")
+               ("config.json", "diffusion_pytorch_model.safetensors.index.json",
+                "google/umt5-xxl/tokenizer.json", "google/umt5-xxl/tokenizer_config.json",
+                "google/umt5-xxl/special_tokens_map.json", "google/umt5-xxl/spiece.model")):
+        raise Blocked("Expected official TI2V-5B model, VAE, encoder and tokenizer files are not present.")
     argv = [str(python),str(repo/"generate.py"),"--task","ti2v-5B","--size",a.size,
             "--frame_num",str(a.frames),"--ckpt_dir",str(ckpt),"--offload_model","True",
             "--t5_cpu","--convert_model_dtype","--base_seed",str(a.seed),"--prompt",a.prompt,
@@ -69,6 +75,22 @@ def local_command(a, target, capabilities):
     if a.image:
         argv += ["--image",str(a.image)]
     return argv, repo
+
+def provenance(repo, ckpt):
+    """Record which code and weights ran; None means unknown, never guessed."""
+    git = shutil.which("git")
+    commit = None
+    if git and (repo/".git").exists():
+        p = subprocess.run([git,"-C",str(repo),"rev-parse","HEAD"],text=True,capture_output=True,timeout=10)
+        commit = p.stdout.strip() if not p.returncode else None
+    # `hf download --local-dir` stores the source commit on line 1 of each file's metadata.
+    revisions = set()
+    for name in ("Wan2.2_VAE.pth","models_t5_umt5-xxl-enc-bf16.pth",
+                 *(f"diffusion_pytorch_model-0000{i}-of-00003.safetensors" for i in (1,2,3))):
+        meta = ckpt/".cache/huggingface/download"/(name+".metadata")
+        line = meta.read_text().splitlines()[:1] if meta.is_file() else []
+        revisions.add(line[0].strip() if line and re.fullmatch(r"[0-9a-f]{40}",line[0].strip()) else None)
+    return {"upstream_commit":commit,"model_revision":revisions.pop() if len(revisions) == 1 else None}
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -154,10 +176,16 @@ def run(a):
         if a.cmd == "local":
             argv, cwd = local_command(a, target, caps)
             env = dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
-            check = subprocess.run([argv[0], "-c", "import torch; assert torch.cuda.is_available() and torch.cuda.get_device_properties(0).total_memory >= 23000 * 1024**2"], cwd=cwd, env=env, capture_output=True, timeout=60)
+            check = subprocess.run([argv[0], "-c", "import torch; assert torch.cuda.is_available() and torch.cuda.get_device_properties(0).total_memory >= 23000 * 1024**2; print(torch.cuda.get_device_name(0))"], cwd=cwd, env=env, text=True, capture_output=True, timeout=60)
             if check.returncode:
                 raise Blocked("Selected Python environment does not expose a 24 GB-class CUDA GPU at device 0.")
+            # Upstream imports every pipeline and requires flash_attn; fail before loading ~31 GB of weights.
+            check_imports = subprocess.run([argv[0], "-c", "import flash_attn, wan"], cwd=cwd, env=env, capture_output=True, timeout=300)
+            if check_imports.returncode:
+                raise Blocked("Selected Python environment cannot import flash_attn and the official wan package.")
+            started = time.monotonic()
             subprocess.run(argv,cwd=cwd,env=env,check=True,timeout=7200)
+            elapsed = round(time.monotonic()-started,1)
         else:
             public_demo(a,target)
         info = media(target)
@@ -172,7 +200,10 @@ def run(a):
                  "created_utc":dt.datetime.now(dt.timezone.utc).isoformat(),"video":out.name,
                  "sha256":digest,"media":info,"published":False}
         if a.cmd == "local":
-            result.update(requested_size=a.size,requested_frames=a.frames)
+            result.update(requested_size=a.size,requested_frames=a.frames,
+                          gpu=check.stdout.strip().splitlines()[-1] if check.stdout.strip() else None,
+                          render_wall_seconds=elapsed,  # whole process, including model loading
+                          **provenance(cwd,a.checkpoint.resolve()))
         else:
             result.update(space=SPACE,requested_seconds=a.seconds)
         with manifest.open("x") as f:
