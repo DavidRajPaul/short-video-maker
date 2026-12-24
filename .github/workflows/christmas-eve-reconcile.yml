@@ -8,7 +8,7 @@ permissions:
 jobs:
   reconcile:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
       - name: Read existing one-time execution status only
         env:
@@ -19,10 +19,12 @@ jobs:
           async function get(path){const r=await fetch(base+path,{headers:{'X-N8N-API-KEY':key,Accept:'application/json'},signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
           const id='du8Ca1J6aNmFIYiC';
           let data;
-          for(let i=0;i<5;i++){try{data=await get('/executions?workflowId='+id+'&limit=3');break}catch(e){console.log('Status check unavailable',e.message);await new Promise(r=>setTimeout(r,6000));}}
+          for(let i=0;i<20;i++){try{data=await get('/executions?workflowId='+id+'&limit=3');const latest=data.data?.[0];console.log('Poll status',latest?.status??'no execution');if(latest&&['success','error','crashed','canceled'].includes(latest.status))break;await new Promise(r=>setTimeout(r,7000));}catch(e){console.log('Status check unavailable',e.message);await new Promise(r=>setTimeout(r,6000));}}
           if(!data)throw Error('Status still unavailable');
           console.log('EXECUTION SUMMARY',JSON.stringify((data.data??[]).map(x=>({id:x.id,status:x.status,startedAt:x.startedAt,stoppedAt:x.stoppedAt}))));
           const e=data.data?.[0];if(e&&['error','crashed','canceled'].includes(e.status)){
             try{const x=await get('/executions/'+e.id+'?includeData=true');const d=x.data?.resultData;const msg=String(d?.error?.message??'');console.log('FAILED STAGE',String(d?.error?.node?.name??d?.lastNodeExecuted??'unknown').replace(/[^a-zA-Z0-9 _-]/g,'').slice(0,100));console.log('ERROR CLASS',/memory|heap|payload|size|too large|limit/i.test(msg)?'memory_or_size':/checksum|integrity|chunk|exact/i.test(msg)?'integrity':/timeout|timed out/i.test(msg)?'timeout':/credential|permission|unauthor/i.test(msg)?'auth':/not found|404/i.test(msg)?'not_found':'other');console.log('COMPLETED NODES',Object.keys(d?.runData??{}).map(s=>s.replace(/[^a-zA-Z0-9 _-]/g,'')).join('; '));}catch(e){console.log('Error stage unavailable',e.message)}
           }
           JS
+
+# Poll existing execution only; do not invoke or retry publication.
