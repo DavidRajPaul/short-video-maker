@@ -1,0 +1,20 @@
+name: Grace private comment audit
+on:
+  push:
+    branches: [ops/grace-comment-audit-2026-12-24]
+    paths: [.github/workflows/grace-comment-audit.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read existing platform connections
+        env:
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+        run: node integrations/n8n/grace-comment-audit.mjs
