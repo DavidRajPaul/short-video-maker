@@ -48,7 +48,8 @@ async function exercise(candidate,date,label){
  // Exercise actual parser with saved model reply, never an actual model request.
  const parsed=await run("Parse Script",originalInput("Parse Script","Gemini Generate Script"));
  const q=parsed[0].json.morningQuality;assert.ok(q&&q.index===themeFor(date).i);assert.ok(q.source==="reviewed"||q.source==="validated");
- const mapped=await run("Map Script to Expressive Adapter",parsed);
+ const movie=await run("Build Movie Payload",parsed);
+ const mapped=await run("Map Script to Expressive Adapter",movie);
  assert.equal(norm(mapped[0].json.prayerText),norm(q.text),"Mapper text");
  const narrated=await run("Expressive Narration Adapter",mapped);
  const final=await run("Validate and Apply Narration",narrated);
