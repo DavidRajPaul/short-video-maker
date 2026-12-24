@@ -71,6 +71,7 @@ if(draft)await exercise(draft,"2026-12-25","preserved draft");
 console.log(JSON.stringify({preflight:true,activeVersionId:original.activeVersionId,draftVersionId:original.versionId,changedNodes:stages.map(s=>s[0]),graphUnchanged:true,liveCandidateDigest:hash(graph(live)),draftCandidateDigest:draft?hash(graph(draft)):null}));
 if(!apply)process.exit(0);
 if(process.env.EXPECTED_CANDIDATE!==hash(graph(live)))throw Error("Dry-run candidate digest mismatch");
+if(process.env.EXPECTED_DRAFT_CANDIDATE!==(draft?hash(graph(draft)):"none"))throw Error("Dry-run draft candidate digest mismatch");
 let staged=false,liveVersion;
 try{
  const now=await get();assert.equal(now.versionId,original.versionId);assert.equal(now.activeVersionId,original.activeVersionId);assert.ok(equal(graph(now),graph(original))&&equal(activeGraph(now),published));
