@@ -18,3 +18,5 @@ jobs:
         env:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
         run: node integrations/n8n/grace-comment-audit.mjs
+
+# Correct existing Instagram credential reference; one-time retry.
