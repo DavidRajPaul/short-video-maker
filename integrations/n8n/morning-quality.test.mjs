@@ -11,6 +11,7 @@ test("reject both actual historical mismatches and same opening",()=>{
  const d=SEED.find(r=>r.date==="2026-12-24");assert.ok(d);
  assert.ok(near(d.hook,SEED.find(r=>r.date==="2026-12-18").hook));
  assert.equal(validateCandidate(11,d.hook,"Lord Jesus, quiet my racing thoughts and grant me your deep peace amid the unknowns ahead. Amen.",SEED),false);
+ assert.equal(validateCandidate(9,"Is your aging parent asking for care?","Father, help me find strength for today and meet each moment with quiet trust. Amen.",SEED),false);
  assert.equal(validateCandidate(9,"Overwhelmed by what is waiting on your to-do list today?","Lord, grant me the steadfast courage to handle today's tasks without fear, trusting your grace for every single step. Amen.",SEED),false);
  assert.equal(validateCandidate(10,"Ever feel like your endless daily tasks just do not matter?","Lord, thank you for the gift of ordinary work. Help me do every simple task today with patience, love, and a joyful heart. Amen.",SEED),false);
 });
