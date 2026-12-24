@@ -10,7 +10,7 @@ const ledger=node(shared,'Read Publication Attempts'),google=ledger.credentials?
 if(!google?.id||!/^[A-Za-z0-9_-]{25,}$/.test(doc))throw Error('Private ledger credential or ID not found');
 const yt=[...shared.nodes,...daily.nodes].find(n=>n.credentials?.youTubeOAuth2Api?.id)?.credentials?.youTubeOAuth2Api;
 if(!yt?.id)throw Error('Missing YouTube credential');
-const fb=node(daily,'FB Publish Quote Photo'),ig=node(daily,'IG Read Published Quote Permalink');
+const fb=node(daily,'FB Publish Quote Photo'),ig=node(daily,'IG Create Quote Image Container');
 const ver=JSON.stringify([fb.parameters.url,ig.parameters.url]).match(/v\d+\.\d+/)?.[0]??'v23.0';
 const path='comment-audit-'+randomUUID(),nodes=[],connections={};
 const add=(name,type,parameters,extra={})=>{nodes.push({name,id:randomUUID(),type,typeVersion:type.endsWith('webhook')?2.1:type.endsWith('code')?2:4.2,position:[nodes.length*200,0],parameters,...extra});return name};
