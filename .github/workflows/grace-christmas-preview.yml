@@ -23,8 +23,9 @@ jobs:
         run: |
           sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
           ffmpeg -v error -y -i preview.mp4 -vf scale=360:-2 -c:v libx264 -crf 30 -preset veryfast -c:a aac -b:a 64k small.mp4
-          for t in 1 5 10 14; do ffmpeg -v error -y -ss $t -i preview.mp4 -frames:v 1 -vf scale=300:-1 f$t.jpg; done
-          ffmpeg -v error -y -i f1.jpg -i f5.jpg -i f10.jpg -i f14.jpg -filter_complex hstack=4 strip.jpg
+          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 preview.mp4); echo "duration=$D"
+          n=0; for p in 0.1 0.35 0.6 0.85; do n=$((n+1)); t=$(python3 -c "print($D*$p)"); ffmpeg -v error -y -ss $t -i preview.mp4 -frames:v 1 -vf scale=300:-1 f$n.jpg; done
+          ffmpeg -v error -y -i f1.jpg -i f2.jpg -i f3.jpg -i f4.jpg -filter_complex hstack=4 strip.jpg
           ls -l small.mp4 strip.jpg
           echo "BEGIN-STRIP"; base64 -w0 strip.jpg; echo; echo "END-STRIP"
           echo "BEGIN-MP4"; base64 -w0 small.mp4; echo; echo "END-MP4"
