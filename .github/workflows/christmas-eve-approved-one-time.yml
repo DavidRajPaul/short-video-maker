@@ -1,24 +1,10 @@
-name: One-time approved Christmas Eve reflection
+name: Christmas Eve one-time action (retired)
 on:
-  push:
-    branches: [ops/christmas-eve-reflection-2026-12-24]
-    paths: [.github/workflows/christmas-eve-approved-one-time.yml]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  publish:
+  retired:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Publish exact approved video once through existing internal publisher
-        env:
-          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
-        run: node integrations/n8n/christmas-eve-approved-one-time.mjs
-
-# Confirmed crash before any archive or platform claim; one lighter retry.
-
-# Previous retry stopped before trigger; deactivate prior temporary webhook then continue.
+      - run: echo 'Completed Dec 24: no new archive, publish, or retry.'
