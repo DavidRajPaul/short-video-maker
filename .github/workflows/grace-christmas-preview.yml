@@ -1,0 +1,28 @@
+name: Grace Christmas Day preview render (private, no publishing)
+on:
+  push:
+    branches: [grace/growth-2026-12-12]
+    paths: [.github/workflows/grace-christmas-preview.yml]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Render Dec 25 card on the renderer (no publishing step involved)
+        run: |
+          B=https://short-video-maker-production-4274.up.railway.app/api
+          R=$(curl -s -m 60 -X POST "$B/christmas-countdown" -H 'Content-Type: application/json' -d '{"date":"2026-12-25"}')
+          echo "$R" | jq '{active,mode,date,title,description,tags,track}'
+          ID=$(echo "$R" | jq -r .videoId)
+          for i in $(seq 1 60); do S=$(curl -s -m 30 "$B/short-video/$ID/status" | jq -r .status); echo "status=$S"; [ "$S" = ready ] && break; [ "$S" = failed ] && { curl -s "$B/short-video/$ID/status"; exit 1; }; sleep 15; done
+          curl -s -m 120 -o preview.mp4 "$B/short-video/$ID"; ls -l preview.mp4
+          curl -s -m 60 -o cover.jpg "$B/short-video/$ID/cover.jpg"; ls -l cover.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: christmas-day-preview
+          path: |
+            preview.mp4
+            cover.jpg
+          retention-days: 1
