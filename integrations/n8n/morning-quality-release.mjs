@@ -21,7 +21,7 @@ const publish=versionId=>api("workflows/"+ID+"/publish","POST",{versionId});
 const activeGraph=w=>{if(!w.active||w.activeVersion?.versionId!==w.activeVersionId||!w.activeVersion?.nodes)throw Error("Published graph not proven");return graph(w.activeVersion)};
 const node=(w,name)=>{const n=w.nodes.find(n=>n.name===name);if(!n||typeof n.parameters?.jsCode!=="string")throw Error("Missing node "+name);return n;};
 function prepare(w){const old=structuredClone(w);
- for(const [name,stage] of stages){const n=node(w,name);if(n.type!=="n8n-nodes-base.code"||n.parameters.mode==="runOnceForEachItem")throw Error("Code mode drift "+name);if(stage!=="validate"&&!n.parameters.jsCode.includes("grace-variety v2"))throw Error("Unexpected live variety version "+name);n.parameters.jsCode=wrap(n.parameters.jsCode,stage);new AsyncFunction("$input","$json","$","$getWorkflowStaticData","$node","$items","$now","$execution",n.parameters.jsCode);}
+ for(const [name,stage] of stages){const n=node(w,name);if(n.type!=="n8n-nodes-base.code"||n.parameters.mode==="runOnceForEachItem")throw Error("Code mode drift "+name);if(stage!=="validate"&&!n.parameters.jsCode.includes("grace-variety v2"))throw Error("Unexpected live variety version "+name);n.parameters.jsCode=wrap(n.parameters.jsCode,stage);new AsyncFunction("$input","$json","$","$getWorkflowStaticData","$node","$items","$now","$execution","$item",n.parameters.jsCode);}
  assert.deepEqual(w.nodes.filter((n,i)=>!equal(n,old.nodes[i])).map(n=>n.name).sort(),stages.map(s=>s[0]).sort());
  assert.ok(equal(w.connections,old.connections)&&equal(w.settings,old.settings)&&w.nodes.length===old.nodes.length);
  return w;
@@ -38,9 +38,9 @@ async function exercise(candidate,date,label){
  const ref=n=>({all:()=>fetchItems(n),first:()=>fetchItems(n)[0],last:()=>fetchItems(n).at(-1),item:fetchItems(n)[0]});
  function originalInput(n,fallback){const prior=data[n]?.at(-1)?.source?.[0]?.previousNode;return fetchItems(prior||fallback);}
  async function run(name,items,codeOverride){
-  const fn=new AsyncFunction("$input","$json","$","$getWorkflowStaticData","$node","$items","$now","$execution",codeOverride??node(candidate,name).parameters.jsCode);
+  const fn=new AsyncFunction("$input","$json","$","$getWorkflowStaticData","$node","$items","$now","$execution","$item",codeOverride??node(candidate,name).parameters.jsCode);
   const inp={all:()=>items,first:()=>items[0],last:()=>items.at(-1),item:items[0]};
-  try{const v=await fn(inp,items[0]?.json,ref,()=>sd,new Proxy({},{get:(_,n)=>({json:fetchItems(n)[0]?.json})}),n=>fetchItems(n),new Date(date+"T01:30:00Z"),{id:"offline-contract"});assert.ok(Array.isArray(v)&&v[0]?.json,"Missing node output");outputs.set(name,v);return v;}
+  try{const v=await fn(inp,items[0]?.json,ref,()=>sd,new Proxy({},{get:(_,n)=>({json:fetchItems(n)[0]?.json})}),n=>fetchItems(n),new Date(date+"T01:30:00Z"),{id:"offline-contract"},i=>({$json:items[i??0]?.json,$node:new Proxy({},{get:(_,n)=>({json:fetchItems(n)[i??0]?.json})})}));assert.ok(Array.isArray(v)&&v[0]?.json,"Missing node output");outputs.set(name,v);return v;}
   catch(e){console.error("CONTRACT FAIL "+name+": "+e.name+" "+String(e.message).replace(/https?:\/\/\S+/g,"[redacted]").slice(0,180));throw Error("Offline node contract failed: "+name);}
  }
  const p=await run("Build Gemini Prompt",originalInput("Build Gemini Prompt","Normalize Verse"));
