@@ -75,12 +75,9 @@ return [{json:{verified:true,contentId:r.content_id,sha256:r.sha256,byteCount:b.
 `;
 const readback=shaCode+String.raw`
 const r=$('Select approved date').first().json;
-const raw=await this.helpers.getBinaryDataBuffer(0,'data');
-let b;
-if(typeof raw==='string' && /^[A-Za-z0-9+/]+={0,2}$/.test(raw) && raw.length%4===0)b=Buffer.from(raw,'base64');
-else if(raw?.type==='Buffer' && Array.isArray(raw.data))b=Buffer.from(raw.data);
-else if(ArrayBuffer.isView(raw)||Array.isArray(raw))b=Buffer.from(raw);
-else throw Error('Unsupported n8n binary buffer representation');
+const raw=$input.first().json.archiveBase64;
+if(typeof raw!=='string'||raw.length%4!==0||! /^[A-Za-z0-9+/]+={0,2}$/.test(raw))throw Error('Invalid archived JPEG base64');
+const b=Buffer.from(raw,'base64');
 const expected=Number(r.size_bytes);
 if(!Number.isSafeInteger(expected)||expected<1000||expected>5000000||b.length!==expected||sha256(b)!==String(r.sha256))throw Error('ImageKit did not return identical approved bytes');
 const imageUrl=String($('Archive approved JPEG').first().json.url??'');
@@ -205,7 +202,8 @@ function buildParent(shared,quiz,childId=SHARED,qa=false){
  archive.parameters.sendBody=true;archive.parameters.contentType='multipart-form-data';archive.parameters.bodyParameters={parameters:[{parameterType:'formBinaryData',name:'file',inputDataFieldName:'data'},{name:'fileName',value:exp("$('Select approved date').first().json.content_id+'.jpg'")}]};archive.retryOnFail=false;
  link(w,verify,archive.name);
  const remote=add(w,{name:'Read archived JPEG',id:randomUUID(),type:'n8n-nodes-base.httpRequest',typeVersion:4.2,parameters:{method:'GET',url:exp("(() => { const u=String($json.url??''); if(!/^https:\\/\\/ik\\.imagekit\\.io\\/[A-Za-z0-9/_-]+\\.jpe?g$/i.test(u)) throw new Error('Invalid archive URL'); return u+'?tr=orig-true'; })()"),sendHeaders:true,headerParameters:{parameters:[{name:'Accept',value:'image/jpeg'}]},options:{timeout:60000,response:{response:{responseFormat:'file',outputPropertyName:'data'}}}}});link(w,archive.name,remote);
- const confirm=add(w,code('Verify archived identical JPEG',readback));link(w,remote,confirm);
+ const extracted=add(w,{name:'Extract archived JPEG bytes',id:randomUUID(),type:'n8n-nodes-base.extractFromFile',typeVersion:1,parameters:{operation:'binaryToPropery',binaryPropertyName:'data',destinationKey:'archiveBase64',options:{}}});link(w,remote,extracted);
+ const confirm=add(w,code('Verify archived identical JPEG',readback));link(w,extracted,confirm);
  for(const plat of ['facebook','instagram']){
   const mode=plat==='facebook'?'publishFacebookPhoto':'publishInstagramPhoto';
   const prepare=add(w,code('Prepare '+plat+' approved photo',"const r=$('Select approved date').first().json;return [{json:{...$input.first().json,description:r."+plat+"_caption,mode:"+JSON.stringify(mode)+"}}];"));link(w,confirm,prepare);
