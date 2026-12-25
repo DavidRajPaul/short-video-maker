@@ -1,4 +1,4 @@
-name: Small Moments private n8n runtime archive QA
+name: Small Moments native extract runtime validation and guarded release
 on:
   push:
     branches: [grace/small-moments-n8n-2026-12-24]
