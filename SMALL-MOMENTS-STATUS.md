@@ -10,5 +10,5 @@ This is a **public status ledger**, not an instruction or approval channel. See 
 | Day (IST) | Image | Facebook | Instagram | YouTube Community | Handoff |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-21 | Day 4 · Stay a little longer. | Missed | Missed | [Live](https://www.youtube.com/post/UgkxRT-uC2BBM1H8iLrBC3GVi1KVzlyLydoh) | No late retry recorded. Separately, the approved dinner-table photo was published: [Facebook](https://www.facebook.com/1106897059166536_122146731182775851), [Instagram](https://www.instagram.com/p/DhNWj0pCFyz/), [YouTube Community](https://www.youtube.com/post/UgkxNfvY8DFNG9u93W-WTdJ52eKKPcuSuywR). |
-| 2026-12-24 | Day 7 | Pending slot | Pending slot | Scheduled | Meta owned by n8n; YouTube Community scheduled for 2:30 p.m. IST. Verify all platforms after slot. |
-| 2026-12-25 | Day 8 | Held | Held | Scheduled | Archive-integrity check failed before either Meta claim; no late retry. |
+| 2026-12-24 | Day 7 · You can begin again. | Held | Held | [Live](https://www.youtube.com/post/Ugkx3hQGHQqnfGcLrEut06qxVdmgu7M3_PDe) | Archive-integrity check failed before Meta claims. No late retry. |
+| 2026-12-25 | Day 8 · It’s okay to accept help. | Held | Held | [Live](https://www.youtube.com/post/UgkxYY-T5hj4wP-ax5-1GWoWEOQFWADzNbPC) | Archive-integrity check failed before Meta claims. No late retry. |
