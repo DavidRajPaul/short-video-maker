@@ -1,0 +1,19 @@
+name: Small Moments guarded validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+      APPLY_SMALL_MOMENTS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check integrations/n8n/small-moments-publisher.mjs
+      - run: node integrations/n8n/small-moments-publisher.mjs

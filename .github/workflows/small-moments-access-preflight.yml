@@ -1,0 +1,26 @@
+name: Small Moments access preflight
+on:
+  push:
+    branches: [grace/small-moments-n8n-2026-12-24]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - name: Inspect existing credential references only
+        run: |
+          node --input-type=module <<'JS'
+          const key=process.env.N8N_API_KEY, root='https://meetdavidraj7.n8n-wsk.com/api/v1';
+          const read=async path=>{const r=await fetch(root+path,{headers:{'X-N8N-API-KEY':key},signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();};
+          const list=(await read('/workflows?limit=100')).data;
+          for(const x of list){
+            const w=await read('/workflows/'+x.id);
+            const matches=w.nodes.filter(n=>Object.keys(n.credentials??{}).some(c=>c==='googleDriveOAuth2Api'||c==='googleOAuth2Api'||c==='googleApi'));
+            if(matches.length) console.log(JSON.stringify({workflow:x.id,nodes:matches.map(n=>({name:n.name,type:n.type,credentialTypes:Object.keys(n.credentials)}))}));
+          }
+          console.log('Credential inventory complete; no credential values printed.');
+          JS
