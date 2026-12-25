@@ -19,3 +19,4 @@ jobs:
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
           GRACE_SINCE: "2026-12-24T23:59:00Z"
           GRACE_DAY: "2026-12-24T23:59:00Z"
+          GRACE_IDS: "2740,2743"
