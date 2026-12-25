@@ -1,5 +1,6 @@
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 const base='https://meetdavidraj7.n8n-wsk.com', parent='c0bYeBsqwjDeClzC', version='1736f313-7a7e-443e-9822-cebfefb8b85c', name='Verify archived identical JPEG';
 const key=process.env.N8N_API_KEY; if(!key)throw Error('Missing key');
 async function api(path,method='GET',body){
@@ -10,9 +11,13 @@ async function api(path,method='GET',body){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const live=await api('/workflows/'+parent);
 assert.equal(live.activeVersionId,version);assert.equal(live.versionId,version);
-const verifier=live.nodes.find(n=>n.name===name).parameters.jsCode;
+const oldVerifier=live.nodes.find(n=>n.name===name).parameters.jsCode;
+const source=readFileSync('integrations/n8n/small-moments-publisher.mjs','utf8');
+const template=n=>source.split('const '+n+'=')[1].split('String.raw\x60')[1].split('\x60;')[0];
+const verifier=template('shaCode')+template('readback');
+const extractParameters={operation:'binaryToPropery',binaryPropertyName:'data',destinationKey:'archiveBase64',options:{}};
 const sourceNode=live.nodes.find(n=>n.name==='Read archived JPEG');
-assert.ok(verifier.includes('Unsupported n8n binary buffer representation'));
+assert.ok(oldVerifier.includes('Unsupported n8n binary buffer representation'));assert.ok(verifier.includes('archiveBase64'));
 const testRows=[];
 for(const run of [2730,2750]){
  const x=await api('/executions/'+run+'?includeData=true');assert.equal(x.workflowId,parent);
@@ -42,14 +47,15 @@ try {
  link(select,archive);
  const get=add('Read archived JPEG',sourceNode.type,sourceNode.typeVersion,sourceNode.parameters);link(archive,get);
  // Apply precisely the live code, while returning ONLY a small integrity receipt.
+ const extract=add('Extract archived JPEG bytes','n8n-nodes-base.extractFromFile',1,extractParameters);link(get,extract);
  const verify=code('Verify archived identical JPEG','const original=async()=>{'+verifier+'}; const receipt=await original(); const r=$("Select approved date").first().json; if(receipt[0].json.sha256!==r.sha256)throw Error("Receipt mismatch"); return [{json:{digestEqual:true,contentId:r.content_id}}];');
- link(get,verify);
- const getTamper=add('Read archived JPEG again',sourceNode.type,sourceNode.typeVersion,{...sourceNode.parameters,url:"={{ $('Archive approved JPEG').first().json.url + '?tr=orig-true' }}"});link(verify,getTamper);
+ link(extract,verify);
+ const getTamper=add('Read archived JPEG again',sourceNode.type,sourceNode.typeVersion,{...sourceNode.parameters,url:"={{ $('Archive approved JPEG').first().json.url + '?tr=orig-true' }}"});link(verify,getTamper);const extractTamper=add('Extract archived JPEG bytes again','n8n-nodes-base.extractFromFile',1,extractParameters);link(getTamper,extractTamper);
  // Same actual downloaded bytes and verifier, with one byte intentionally modified in memory.
  const mutated=verifier.replace("const expected=Number(r.size_bytes);","b[100]=b[100]^1; const expected=Number(r.size_bytes);");
  if(mutated===verifier)throw Error('Tamper test could not insert mutation');
  const tamper=code('Tamper rejection receipt','try { const bad=async()=>{'+mutated+'}; await bad(); } catch(e) { if(String(e.message)!=="ImageKit did not return identical approved bytes")throw e; return [{json:{tamperRejected:true}}]; } throw Error("Tamper must be rejected");');
- link(getTamper,tamper);
+ link(extractTamper,tamper);
  id=(await api('/workflows','POST',{name:'TEMP Small Moments private archive QA '+randomUUID(),nodes,connections,settings:{timezone:'Asia/Kolkata',executionOrder:'v1',saveDataSuccessExecution:'all',saveDataErrorExecution:'all'}})).id;
  if(!id)throw Error('No QA workflow ID');
  await api('/workflows/'+id+'/activate','POST');
@@ -72,4 +78,29 @@ try {
  try {if(id){try{await api('/workflows/'+id+'/deactivate','POST');}finally{await api('/workflows/'+id,'DELETE');console.log('Temporary validation workflow removed');}}} finally {if(credential){await api('/credentials/'+credential,'DELETE');console.log('Temporary QA credential removed');}}
 }
 const after=await api('/workflows/'+parent);assert.equal(after.activeVersionId,version);assert.equal(after.versionId,version);
-console.log('Production parent unchanged; no publishing nodes in QA');
+console.log('Actual runtime tests passed; no publishing nodes in QA');
+const snapshot=({name,nodes,connections,settings})=>({name,nodes,connections,settings});
+const original=snapshot(after),candidate=structuredClone(original);
+const oldEdge=candidate.connections['Read archived JPEG'].main[0];
+if(oldEdge.length!==1||oldEdge[0].node!==name)throw Error('Unexpected source edge');
+const extractName='Extract archived JPEG bytes';
+if(candidate.nodes.some(n=>n.name===extractName))throw Error('Unexpected preexisting extract');
+const before=candidate.nodes.find(n=>n.name===name);
+before.parameters.jsCode=verifier;
+const [px,py]=before.position;
+candidate.nodes.push({name:extractName,id:randomUUID(),type:'n8n-nodes-base.extractFromFile',typeVersion:1,position:[px-100,py+100],parameters:extractParameters});
+candidate.connections['Read archived JPEG'].main[0]=[{node:extractName,type:'main',index:0}];
+candidate.connections[extractName]={main:[oldEdge]};
+const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error('Parent graph readback mismatch');};
+const latest=await api('/workflows/'+parent);assert.equal(latest.versionId,version);assert.equal(latest.activeVersionId,version);
+const saved=await api('/workflows/'+parent+'?publishIfActive=false','PUT',candidate);
+const draft=await api('/workflows/'+parent);eq(snapshot(draft),candidate);assert.equal(draft.activeVersionId,version);assert.equal(draft.versionId,saved.versionId);
+try{
+ await api('/workflows/'+parent+'/publish','POST',{versionId:draft.versionId});
+ const deployed=await api('/workflows/'+parent);eq(snapshot(deployed),candidate);assert.equal(deployed.activeVersionId,draft.versionId);
+ console.log('ACTIVE_VERIFIED '+deployed.activeVersionId+' ROLLBACK '+version);
+}catch(e){
+ const state=await api('/workflows/'+parent);
+ if(state.activeVersionId===draft.versionId){await api('/workflows/'+parent+'/publish','POST',{versionId:version});assert.equal((await api('/workflows/'+parent)).activeVersionId,version);}
+ throw e;
+}
