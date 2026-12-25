@@ -1,6 +1,7 @@
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {isDeepStrictEqual} from 'node:util';
 const base='https://meetdavidraj7.n8n-wsk.com', parent='c0bYeBsqwjDeClzC', version='1736f313-7a7e-443e-9822-cebfefb8b85c', name='Verify archived identical JPEG';
 const key=process.env.N8N_API_KEY; if(!key)throw Error('Missing key');
 async function api(path,method='GET',body){
@@ -47,7 +48,8 @@ try {
  link(select,archive);
  const get=add('Read archived JPEG',sourceNode.type,sourceNode.typeVersion,sourceNode.parameters);link(archive,get);
  // Apply precisely the live code, while returning ONLY a small integrity receipt.
- const extract=add('Extract archived JPEG bytes','n8n-nodes-base.extractFromFile',1,extractParameters);link(get,extract);
+ const diag=code('Binary helper shape only',"let shape; try { const x=await this.helpers.getBinaryDataBuffer(0,'data');shape={kind:typeof x,constructorName:String(x?.constructor?.name??'').slice(0,32),view:ArrayBuffer.isView(x),isBuffer:Buffer.isBuffer(x),length:Number.isSafeInteger(x?.length)?x.length:null,byteLength:Number.isSafeInteger(x?.byteLength)?x.byteLength:null,knownFields:['data','type','length','byteLength'].filter(k=>Object.prototype.hasOwnProperty.call(x??{},k)),keyCount:x&&typeof x==='object'?Object.keys(x).length:0};} catch(e){shape={kind:'helper_error'};} return [{json:{shape},binary:$input.first().binary}];");link(get,diag);
+ const extract=add('Extract archived JPEG bytes','n8n-nodes-base.extractFromFile',1,extractParameters);link(diag,extract);
  const verify=code('Verify archived identical JPEG','const original=async()=>{'+verifier+'}; const receipt=await original(); const r=$("Select approved date").first().json; if(receipt[0].json.sha256!==r.sha256)throw Error("Receipt mismatch"); return [{json:{digestEqual:true,contentId:r.content_id}}];');
  link(extract,verify);
  const getTamper=add('Read archived JPEG again',sourceNode.type,sourceNode.typeVersion,{...sourceNode.parameters,url:"={{ $('Archive approved JPEG').first().json.url + '?tr=orig-true' }}"});link(verify,getTamper);const extractTamper=add('Extract archived JPEG bytes again','n8n-nodes-base.extractFromFile',1,extractParameters);link(getTamper,extractTamper);
@@ -70,7 +72,7 @@ try {
    if(x.status!=='success'){const err=exec.data.resultData.error;console.log('QA execution failed at '+String(err?.node?.name??'unknown')+' '+String(err?.message??'unknown').replace(/https?:\/\/\S+/g,'[URL]').slice(0,200));throw Error('Runtime QA execution failed');}
    assert.equal(first('Verify archived identical JPEG')?.digestEqual,true);
    assert.equal(first('Tamper rejection receipt')?.tamperRejected,true);
-   console.log('RUNTIME_QA_PASS '+testRows[idx].row.date_ist+' digestEqual=true tamperRejected=true');passed=true;break;
+   console.log('RUNTIME_QA_PASS '+testRows[idx].row.date_ist+' digestEqual=true tamperRejected=true helperShape='+JSON.stringify(first('Binary helper shape only')?.shape));passed=true;break;
   }
   if(!passed)throw Error('Runtime QA polling expired');
  }
@@ -91,7 +93,7 @@ const [px,py]=before.position;
 candidate.nodes.push({name:extractName,id:randomUUID(),type:'n8n-nodes-base.extractFromFile',typeVersion:1,position:[px-100,py+100],parameters:extractParameters});
 candidate.connections['Read archived JPEG'].main[0]=[{node:extractName,type:'main',index:0}];
 candidate.connections[extractName]={main:[oldEdge]};
-const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error('Parent graph readback mismatch');};
+const eq=(a,b)=>{if(!isDeepStrictEqual(a,b))throw Error('Parent graph readback mismatch');};
 const latest=await api('/workflows/'+parent);assert.equal(latest.versionId,version);assert.equal(latest.activeVersionId,version);
 const saved=await api('/workflows/'+parent+'?publishIfActive=false','PUT',candidate);
 const draft=await api('/workflows/'+parent);eq(snapshot(draft),candidate);assert.equal(draft.activeVersionId,version);assert.equal(draft.versionId,saved.versionId);
