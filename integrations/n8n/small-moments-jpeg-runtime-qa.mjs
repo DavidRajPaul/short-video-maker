@@ -23,7 +23,7 @@ for(const run of [2730,2750]){
  const response=await fetch(archive.url+'?tr=orig-true',{headers:{Accept:'image/jpeg'},redirect:'error',signal:AbortSignal.timeout(30000)});
  assert.ok(response.ok);const bytes=Buffer.from(await response.arrayBuffer());
  assert.equal(bytes.length,Number(row.size_bytes));assert.equal(createHash('sha256').update(bytes).digest('hex'),row.sha256);
- testRows.push({row,archive});
+ testRows.push({row:{content_id:row.content_id,content_type:row.content_type,date_ist:row.date_ist,approval:row.approval,size_bytes:row.size_bytes,sha256:row.sha256},archive:{url:archive.url}});
 }
 let credential,id;
 const pass=randomBytes(32).toString('hex'), route='small-moments-private-qa-'+randomUUID();
@@ -69,8 +69,7 @@ try {
   if(!passed)throw Error('Runtime QA polling expired');
  }
 } finally {
- if(id){try{await api('/workflows/'+id+'/deactivate','POST');}finally{await api('/workflows/'+id,'DELETE');console.log('Temporary validation workflow removed');}}
- if(credential){await api('/credentials/'+credential,'DELETE');console.log('Temporary QA credential removed');}
+ try {if(id){try{await api('/workflows/'+id+'/deactivate','POST');}finally{await api('/workflows/'+id,'DELETE');console.log('Temporary validation workflow removed');}}} finally {if(credential){await api('/credentials/'+credential,'DELETE');console.log('Temporary QA credential removed');}}
 }
 const after=await api('/workflows/'+parent);assert.equal(after.activeVersionId,version);assert.equal(after.versionId,version);
 console.log('Production parent unchanged; no publishing nodes in QA');
