@@ -75,8 +75,14 @@ return [{json:{verified:true,contentId:r.content_id,sha256:r.sha256,byteCount:b.
 `;
 const readback=shaCode+String.raw`
 const r=$('Select approved date').first().json;
-const b=await this.helpers.getBinaryDataBuffer(0,'data');
-if(b.length!==r.size_bytes||sha256(b)!==r.sha256)throw Error('ImageKit did not return identical approved bytes');
+const raw=await this.helpers.getBinaryDataBuffer(0,'data');
+let b;
+if(typeof raw==='string' && /^[A-Za-z0-9+/]+={0,2}$/.test(raw) && raw.length%4===0)b=Buffer.from(raw,'base64');
+else if(raw?.type==='Buffer' && Array.isArray(raw.data))b=Buffer.from(raw.data);
+else if(ArrayBuffer.isView(raw)||Array.isArray(raw))b=Buffer.from(raw);
+else throw Error('Unsupported n8n binary buffer representation');
+const expected=Number(r.size_bytes);
+if(!Number.isSafeInteger(expected)||expected<1000||expected>5000000||b.length!==expected||sha256(b)!==String(r.sha256))throw Error('ImageKit did not return identical approved bytes');
 const imageUrl=String($('Archive approved JPEG').first().json.url??'');
 if(!/^https:\/\/ik\.imagekit\.io\/[A-Za-z0-9/_-]+\.jpe?g$/i.test(imageUrl))throw Error('Invalid ImageKit JPEG URL');
 return [{json:{imageUrl:imageUrl+'?tr=orig-true',contentId:r.content_id,contentType:'small_moments',date_ist:r.date_ist,approval:r.approval,sha256:r.sha256}}];
