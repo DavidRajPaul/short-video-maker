@@ -1,0 +1,21 @@
+name: Small Moments private n8n runtime archive QA
+on:
+  push:
+    branches: [grace/small-moments-n8n-2026-12-24]
+    paths: ['.github/workflows/small-moments-jpeg-runtime-qa-once.yml']
+permissions:
+  contents: read
+concurrency: small-moments-parent-repair
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check integrations/n8n/small-moments-jpeg-runtime-qa.mjs
+      - run: node integrations/n8n/small-moments-jpeg-runtime-qa.mjs
