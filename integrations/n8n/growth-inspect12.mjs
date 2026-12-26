@@ -8,4 +8,4 @@ const ex=((await api("executions?workflowId="+ms.id+"&limit=20")).data||[]).filt
 const linkRe=/https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be|facebook\.com|instagram\.com)\/[^\s"'<>\\]+/g;
 for(const e of ex){const d=await api("executions/"+e.id+"?includeData=true");const rd=d.data?.resultData?.runData||{};const s=JSON.stringify(rd);
 const titles=[...new Set([...s.matchAll(/"title":"([^"]{5,90})"/g)].map(m=>m[1]))].slice(0,6);
-console.log(JSON.stringify({exec:e.id,startedAt:e.startedAt,status:e.status,titles,links:[...new Set(s.match(linkRe)||[])].slice(0,6),mentionsChile:/chile|miner|700 metres|33 men/i.test(s)}));}
+console.log(JSON.stringify({exec:e.id,startedAt:e.startedAt,status:e.status,titles,links:[...new Set(s.match(linkRe)||[])].slice(0,6),mentionsChile:/chile|miner|700 metres|33 men/i.test(s),hasThisVideo:s.includes("R7WyeoxZVYA"),chileTitles:[...new Set([...s.matchAll(/"title":"([^"]*(?:33 men|Chile|mine)[^"]*)"/gi)].map(m=>m[1]))].slice(0,3)}));}
