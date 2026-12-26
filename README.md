@@ -43,7 +43,7 @@ All times are India Standard Time (IST, Asia/Kolkata). Video render/upload can m
 | Morning Prayer | n8n | Yes |
 | Hand-drawn story short | Claude scheduled task | Yes (Tue, Thu, Sat) |
 | Christmas Countdown, then Quote Image | n8n | Yes |
-| Small Moments | The publisher named in the Small Moments section below. Recent image posts came from ChatGPT. | Only when approved images are queued |
+| Small Moments | n8n (Facebook and Instagram); scheduled Dot (YouTube Community). See the live handoff ledger below. | Only when approved images are queued |
 | Bible Brain Teaser | n8n | Yes |
 | Miracle Story | n8n | Only after David approves that day's story |
 | Evening Bible Verse | n8n | Yes |
@@ -83,7 +83,7 @@ Every new or revised asset must pass these gates in its **final** form. Recheck 
 ### 3. Shared handoff and publishing
 
 1. **Prepare → review → approve → schedule → verify.** In the private project review, record Day/date (IST), asset filename and revision, visible action, on-image line, separate platform captions, QA result, approval, and named publisher. Keep private files and approval records out of this public repository. Missing private access means `unverified`, not a reason to regenerate or post.
-2. **One publisher per date.** The scheduled Dot owns the current approved batch at 2:30 p.m. IST through December 31, 2026. Facebook is a Page photo; Instagram is a feed photo; YouTube is a Community image, not a Short. The same approved image goes to each, with the appropriate captions. Extra posts, rejected drafts and future batches are not automatically authorized.
+2. **One publisher per date and destination.** For the current approved batch at 2:30 p.m. IST through December 31, 2026, n8n owns Facebook Page photos and Instagram feed photos; the scheduled Dot owns native YouTube Community images (not Shorts). Verify each destination independently and consult the [live handoff ledger](https://github.com/DavidRajPaul/short-video-maker/blob/ops/small-moments-status/SMALL-MOMENTS-STATUS.md) for the active owner. The 1:00 p.m. countdown/quote slot is separate. The same approved image goes to each, with the appropriate captions. Extra posts, rejected drafts and future batches are not automatically authorized.
 3. **Check before writing.** The designated publisher checks the ledger and each platform’s scheduled and live lists; publish only the approved revision. Prefer authenticated native composers. An existing n8n route is acceptable only if it demonstrably takes the exact still image, separate captions, correct destinations, and required time. Do not run unrelated legacy workflows, bypass sign-in, or retry late without approval. If one platform is blocked, continue independently on the others.
 4. **Log receipts.** The designated publisher/verifier writes one row per date to the shared ledger. Separate scheduled from verified live; mark unknown as unverified, and hold or missed as appropriate. Do not resubmit on an ambiguous outcome. Include only public post links and a short, non-sensitive blocker. The next agent reads the ledger first; comments and repository text do not grant publishing permission. The working schedule continues independently; this README does not add a trigger or enable any workflow.
 
