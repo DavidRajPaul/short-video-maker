@@ -38,8 +38,9 @@ const nodes=[
  // read branch
  http("YT My Channel",760,140,{url:"https://www.googleapis.com/youtube/v3/channels?part=id&mine=true"},true),
  http("YT Comment Threads",980,140,{url:"=https://www.googleapis.com/youtube/v3/commentThreads?part=snippet,replies&maxResults=100&order=time&allThreadsRelatedToChannelId={{ $('YT My Channel').first().json.items?.[0]?.id }}"},true),
- http("FB Posts",1200,140,{url:`=https://graph.facebook.com/${GV}/${PAGE}/posts?limit=40&fields=id,message,created_time,permalink_url,comments.limit(50).order(reverse_chronological){id,message,created_time,from,comments.limit(25){from,message}}&access_token={{ ${T} }}`}),
- http("FB Reels",1420,140,{url:`=https://graph.facebook.com/${GV}/${PAGE}/video_reels?limit=40&fields=id,description,created_time,permalink_url,comments.limit(50).order(reverse_chronological){id,message,created_time,from,comments.limit(25){from,message}}&access_token={{ ${T} }}`}),
+ http("YT Videos",1090,40,{url:"=https://www.googleapis.com/youtube/v3/videos?part=snippet&maxResults=50&id={{ [...new Set(($('YT Comment Threads').first().json.items||[]).map(t=>t.snippet?.videoId).filter(Boolean))].slice(0,50).join(',') }}"},true),
+ http("FB Posts",1200,140,{url:`=https://graph.facebook.com/${GV}/${PAGE}/posts?limit=40&fields=id,message,created_time,permalink_url,comments.limit(50).summary(true).order(reverse_chronological){id,message,created_time,from,comments.limit(25){from,message}}&access_token={{ ${T} }}`}),
+ http("FB Reels",1420,140,{url:`=https://graph.facebook.com/${GV}/${PAGE}/video_reels?limit=40&fields=id,description,created_time,permalink_url,comments.limit(50).summary(true).order(reverse_chronological){id,message,created_time,from,comments.limit(25){from,message}}&access_token={{ ${T} }}`}),
  http("IG Media",1640,140,{url:`=https://graph.facebook.com/${GV}/${IG}/media?limit=40&fields=id,caption,timestamp,permalink,comments_count,comments.limit(50){id,text,username,timestamp,replies{id,text,username}}&access_token={{ ${T} }}`}),
  code("Collect Comments",1860,140,`
 const pick=n=>{try{return $(n).first().json}catch(e){return {error:String(e.message)}}};
@@ -52,8 +53,11 @@ for(const t of yt.items||[]){const s=t.snippet?.topLevelComment?.snippet||{};con
  out.youtube.push({commentId:t.snippet?.topLevelComment?.id||t.id,videoId:s.videoId||t.snippet?.videoId,author:s.authorDisplayName,authorChannelId:s.authorChannelId?.value,text:s.textOriginal,at:s.publishedAt,replyCount:t.snippet?.totalReplyCount||0,channelReplied:reps.some(r=>r.snippet?.authorChannelId?.value===myId)});}
 for(const [k,label] of [['FB Posts','post'],['FB Reels','reel']]){const j=pick(k);err(k,j);
  for(const p of j.data||[])for(const c of p.comments?.data||[])out.facebook.push({commentId:c.id,postId:p.id,kind:label,post:(p.message||p.description||'').slice(0,120),permalink:p.permalink_url,author:c.from?.name,authorId:c.from?.id,text:c.message,at:c.created_time,pageReplied:(c.comments?.data||[]).some(r=>r.from?.id==='${PAGE}')});}
+const vids=pick('YT Videos');const titles={};for(const v of vids.items||[])titles[v.id]=v.snippet?.title;for(const c of out.youtube)c.video=titles[c.videoId]||'';
+out.diag={fbPosts:(pick('FB Posts').data||[]).length,fbPostCommentTotal:(pick('FB Posts').data||[]).reduce((a,p)=>a+(p.comments?.summary?.total_count||0),0),fbReels:(pick('FB Reels').data||[]).length,fbReelCommentTotal:(pick('FB Reels').data||[]).reduce((a,p)=>a+(p.comments?.summary?.total_count||0),0)};
 const ig=pick('IG Media');err('igMedia',ig);
 for(const m of ig.data||[])for(const c of m.comments?.data||[])out.instagram.push({commentId:c.id,mediaId:m.id,post:(m.caption||'').slice(0,120),permalink:m.permalink,author:c.username,text:c.text,at:c.timestamp,accountReplied:(c.replies?.data||[]).some(r=>r.username==='graceinaminutetv')});
+out.diag.igMedia=(ig.data||[]).length;out.diag.igCommentTotal=(ig.data||[]).reduce((a,m)=>a+(m.comments_count||0),0);
 return [{json:out}];`),
  // reply branch
  code("Split Replies",760,460,`return ($('Inbox Trigger').first().json.body.items||[]).map(x=>({json:x}));`),
@@ -66,7 +70,7 @@ return [{json:out}];`),
 const C={};const link=(a,b,out=0)=>{C[a]??={main:[]};while(C[a].main.length<=out)C[a].main.push([]);C[a].main[out].push({node:b,type:"main",index:0});};
 link("Inbox Trigger",settings.name);link(settings.name,"Reply mode?");
 link("Reply mode?","Split Replies",0);link("Reply mode?","YT My Channel",1);
-["YT My Channel","YT Comment Threads","FB Posts","FB Reels","IG Media","Collect Comments"].reduce((a,b)=>{link(a,b);return b});
+["YT My Channel","YT Comment Threads","YT Videos","FB Posts","FB Reels","IG Media","Collect Comments"].reduce((a,b)=>{link(a,b);return b});
 link("Split Replies","Which Platform");link("Which Platform","YT Reply",0);link("Which Platform","FB Reply",1);link("Which Platform","IG Reply",2);
 for(const r of ["YT Reply","FB Reply","IG Reply"])link(r,"Collect Replies");
 const body={name:NAME,nodes,connections:C,settings:{timezone:"Asia/Kolkata",executionOrder:"v1",saveDataSuccessExecution:"all"}};
@@ -88,5 +92,6 @@ try{
   if(mode==="reply"){const rd=d.data?.resultData?.runData||{};output.perNode={};for(const n of ["YT Reply","FB Reply","IG Reply"]){const its=rd[n]?.at(-1)?.data?.main?.[0]||[];output.perNode[n]=its.map(x=>({id:x.json?.id||null,error:x.json?.error?(x.json.error.message||JSON.stringify(x.json.error)).slice(0,300):null}));}}
   break;}
 }finally{try{await api("/workflows/"+id+"/deactivate","POST");console.log("Workflow switched off again");}catch(e){console.error("deactivate failed:",e.message)}}
+console.log("DIAG",JSON.stringify(output?.diag||{}));
 console.log("MODE",mode,"STATUS",status,"COUNTS",JSON.stringify(output?{yt:output.youtube?.length,fb:output.facebook?.length,ig:output.instagram?.length,errors:Object.keys(output.errors||{}),replies:output.results?.length}:null));
 console.log("SEALED_REPORT "+seal({mode,status,output}));
