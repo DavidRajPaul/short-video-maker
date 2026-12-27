@@ -1,0 +1,39 @@
+name: Grace Dec 27 read-only IG recovery audit
+on:
+  push:
+    branches: [reliability/dec27-morning-ig]
+    paths: ['.github/workflows/dec27-ig-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/reliability/dec27-morning-ig'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - name: Inspect only execution 2789 and workflow metadata
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const root='https://meetdavidraj7.n8n-wsk.com/api/v1/';
+          const key=process.env.N8N_API_KEY;
+          if(!key) throw Error('API key unavailable');
+          async function get(path){const r=await fetch(root+path,{headers:{'X-N8N-API-KEY':key},signal:AbortSignal.timeout(25000)}); if(!r.ok)throw Error('GET '+r.status);return r.json();}
+          const e=await get('executions/2789?includeData=true');
+          const d=e.data?.resultData??{}, run=d.runData??{};
+          const w=await get('workflows/TCMiKoaj2xkNvK1L');
+          if(String(e.workflowId)!=='TCMiKoaj2xkNvK1L')throw Error('wrong workflow');
+          const safeId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{5,40}$/.test(x)?x:null;
+          const classify=x=>{const s=String(x??'');return [...['OAuth','expired','permission','rate limit','not ready','processing','media','container','timeout','unsupported','invalid','already published','not found'].filter(y=>s.toLowerCase().includes(y.toLowerCase()))];};
+          console.log(JSON.stringify({status:e.status,last:d.lastNodeExecuted,version:e.workflowData?.versionId,active:w.active,activeVersion:w.activeVersionId,runNodes:Object.keys(run)}));
+          for(const [name,entries] of Object.entries(run)){
+            if(!/IG |Instagram|Facebook|FB |YouTube|Upload |ImageKit|Archive|Result|Publish/i.test(name)) continue;
+            for(const row of entries){
+              let outputs=(row.data?.main??[]).flat().filter(Boolean).map(it=>{const j=it.json??{};const err=j.error??j.body?.error??{};const body=j.body??{};return {keys:Object.keys(j),id:safeId(j.id??body.id),videoId:safeId(j.videoId??j.youtubeVideoId),mediaId:safeId(j.mediaId??j.instagramMediaId??j.igMediaId),postId:safeId(j.post_id??j.postId??j.facebookPostId),status:j.status??j.status_code??null,statusCode:j.statusCode??null,errorCode:err.code??null,errorSubcode:err.error_subcode??null,errorType:typeof err.type==='string'?err.type:null,category:classify(err.message??(typeof err==='string'?err:'')),binaryKeys:Object.keys(it.binary??{}),hasMediaUrl:Object.keys(j).some(k=>/url|link/i.test(k))};});
+              console.log(JSON.stringify({node:name,executionStatus:row.executionStatus,errorCategory:classify(row.error?.message),outputs:outputs.slice(0,3)}));
+            }
+          }
+          for(const node of w.nodes??[])if(/IG |Instagram|Facebook|FB |YouTube|Archive|ImageKit|Publish/.test(node.name))console.log(JSON.stringify({node:node.name,type:node.type,successors:(w.connections?.[node.name]?.main??[]).flat().map(x=>x.node),onError:node.onError??null}));
+          JS
