@@ -36,4 +36,13 @@ jobs:
             }
           }
           for(const node of w.nodes??[])if(/IG |Instagram|Facebook|FB |YouTube|Archive|ImageKit|Publish/.test(node.name))console.log(JSON.stringify({node:node.name,type:node.type,successors:(w.connections?.[node.name]?.main??[]).flat().map(x=>x.node),onError:node.onError??null}));
+          const pub=run['IG Publish'].at(-1).data.main[0][0].json.error;
+          const plain=JSON.stringify(pub);
+          const signatures=['"code":2','"code":1','"code":190','"code":100','"code":4','"code":17','"code":32','"code":368','"code":9007','"code":2207027','"is_transient":true','500','503','502','429','401','403','temporarily','try again','token','expired'].filter(x=>plain.toLowerCase().includes(x.toLowerCase()));
+          console.log(JSON.stringify({publishErrorKeys:Object.keys(pub),signatures,httpStatus:pub.status??pub.statusCode??pub.httpCode??null}));
+          for(const name of ['IG Create Container','IG Check Status','IG Publish','IG Read Published Reel Permalink']){
+            const node=w.nodes.find(n=>n.name===name),p=node.parameters;
+            const clean=v=>typeof v==='string'&&v.length<400&&(/^(=)?\{\{/.test(v)||/^https:\/\/graph\.facebook\.com\/v[0-9.]+\//.test(v))&&!/access_token=|EAA[A-Za-z0-9]{10,}/.test(v)?v:'[redacted]';
+            console.log(JSON.stringify({name,url:clean(p.url),method:p.method,sendQuery:p.sendQuery,query:(p.queryParameters?.parameters??[]).map(x=>({name:x.name,value:/token/i.test(x.name)?(typeof x.value==='string'&&x.value.includes('$(')?x.value.replace(/EAA[A-Za-z0-9]+/g,'[redacted]'):'[redacted]'):clean(x.value)})),body:(p.bodyParameters?.parameters??[]).map(x=>({name:x.name,value:/token/i.test(x.name)?'[redacted]':clean(x.value)})),authentication:p.authentication??null}));
+          }
           JS
