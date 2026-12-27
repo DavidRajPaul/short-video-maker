@@ -1,4 +1,4 @@
-// Read only (rerun Dec 27 evening): Google credential dates, today's runs of active workflows with errors. No secrets.
+// Read only (rerun Dec 28 morning): Google credential dates, today's runs of active workflows with errors. No secrets.
 const base="https://meetdavidraj7.n8n-wsk.com/api/v1/";const key=process.env.N8N_API_KEY;
 const api=async p=>{const r=await fetch(base+p,{headers:{"X-N8N-API-KEY":key}});if(!r.ok)throw Error(p.split("?")[0]+" "+r.status);return r.json();};
 const c=(await api("credentials?limit=100")).data||[];
