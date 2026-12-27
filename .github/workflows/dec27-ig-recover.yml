@@ -1,0 +1,21 @@
+name: Grace Dec 27 guarded original IG container recovery
+on:
+  push:
+    branches: [reliability/dec27-morning-ig]
+    paths: ['.github/workflows/dec27-ig-recover.yml']
+permissions:
+  contents: read
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/reliability/dec27-morning-ig'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check integrations/n8n/dec27-ig-container-recovery.mjs
+      - run: node integrations/n8n/dec27-ig-container-recovery.mjs
