@@ -1,5 +1,5 @@
 {
- "approved": true,
+ "approved": false,
  "replies": [
   {
    "n": 1,
@@ -57,5 +57,6 @@
   }
  ],
  "approvedBy": "Channel owner, Dec 28 2026: Post all 10",
- "note": "Instagram reply 2 held: posting login lacks comment permission"
+ "note": "Instagram reply 2 held: posting login lacks comment permission",
+ "posted": "Dec 28 2026: 9 YouTube replies posted; Instagram held"
 }
