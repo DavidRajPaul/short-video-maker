@@ -62,7 +62,7 @@ return [{json:out}];`),
  // reply branch
  code("Split Replies",760,460,`return ($('Inbox Trigger').first().json.body.items||[]).map(x=>({json:x}));`),
  node("Which Platform","n8n-nodes-base.switch",3.2,[980,460],{rules:{values:["youtube","facebook","instagram"].map(p=>({conditions:{options:{caseSensitive:true,leftValue:"",typeValidation:"loose",version:2},combinator:"and",conditions:[{id:randomUUID(),leftValue:"={{ $json.platform }}",rightValue:p,operator:{type:"string",operation:"equals"}}]},renameOutput:true,outputKey:p}))},options:{}}),
- http("YT Reply",1220,360,{method:"POST",url:"https://www.googleapis.com/youtube/v3/comments?part=snippet",sendBody:true,specifyBody:"json",jsonBody:"={{ JSON.stringify({snippet:{parentId:$json.commentId,textOriginal:$json.text}}) }}"},true),
+ http("YT Reply",1220,360,{method:"POST",url:"https://www.googleapis.com/youtube/v3/comments?part=snippet",sendBody:true,specifyBody:"json",jsonBody:"={{ JSON.stringify({ snippet: { parentId: $json.commentId, textOriginal: $json.text } }) }}"},true),
  http("FB Reply",1220,480,{method:"POST",url:`=https://graph.facebook.com/${GV}/{{ $json.commentId }}/comments`,sendBody:true,contentType:"form-urlencoded",bodyParameters:{parameters:[{name:"message",value:"={{ $json.text }}"},{name:"access_token",value:`={{ ${T} }}`}]}}),
  http("IG Reply",1220,600,{method:"POST",url:`=https://graph.facebook.com/${GV}/{{ $json.commentId }}/replies`,sendBody:true,contentType:"form-urlencoded",bodyParameters:{parameters:[{name:"message",value:"={{ $json.text }}"},{name:"access_token",value:`={{ ${T} }}`}]}}),
  code("Collect Replies",1460,480,"return [{json:{results:$input.all().length}}];"),
