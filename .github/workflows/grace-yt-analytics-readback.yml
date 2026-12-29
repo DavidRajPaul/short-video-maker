@@ -22,7 +22,7 @@ jobs:
           try{
             const source=await api('GET','workflows/7UXcDlI1ENntPHqI');
             const yt=source.nodes.find(n=>n.type==='n8n-nodes-base.httpRequest' && n.credentials?.youTubeOAuth2Api && /youtube/i.test(n.name))||source.nodes.find(n=>n.type==='n8n-nodes-base.httpRequest' && n.credentials?.youTubeOAuth2Api);
-            const sheet=source.nodes.find(n=>n.type==='n8n-nodes-base.googleSheets' && n.credentials?.googleSheetsOAuth2Api && n.parameters?.documentId?.value);
+            const daily=await api('GET','workflows/TCMiKoaj2xkNvK1L'); const small=await api('GET','workflows/c0bYeBsqwjDeClzC'); const all=[...source.nodes,...daily.nodes,...small.nodes]; const sheet=all.find(n=>n.type==='n8n-nodes-base.googleSheets' && n.credentials?.googleSheetsOAuth2Api && typeof n.parameters?.documentId?.value==='string' && n.parameters.documentId.value.endsWith('6XHqSk'));
             console.log('Found scoped reusable nodes',Boolean(yt),Boolean(sheet));
             if(!yt||!sheet)throw Error('Expected existing scoped nodes missing');
             const documentId=sheet.parameters.documentId.value;
