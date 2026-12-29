@@ -32,6 +32,7 @@ jobs:
             credential=await api('POST','credentials',{name:'TEMP Grace private analytics '+randomUUID(),type:'httpHeaderAuth',data:{name:'X-Grace-Read-Key',value:secret}});
             const make=(name,type,parameters,credentials,position,typeVersion=4.2)=>({id:randomUUID(),name,type,typeVersion,position,parameters,...(credentials?{credentials}:{})});
             const trigger=make('Authorized read trigger','n8n-nodes-base.webhook',{httpMethod:'POST',path,authentication:'headerAuth',responseMode:'lastNode',options:{}},{httpHeaderAuth:{id:credential.id,name:credential.name}},[0,0],2);
+            trigger.webhookId=randomUUID();
             const http=(name,url,ix)=>{const x=make(name,'n8n-nodes-base.httpRequest',{method:'GET',url,authentication:'predefinedCredentialType',nodeCredentialType:'youTubeOAuth2Api',options:{response:{response:{fullResponse:true,neverError:true,responseFormat:'json'}},timeout:20000}},yt.credentials,[ix*240,0]);x.onError='continueRegularOutput';return x;};
             const url=(params)=>'https://youtubeanalytics.googleapis.com/v2/reports?'+new URLSearchParams({ids:'channel==MINE',...params}).toString();
             const measures='subscribersGained,subscribersLost,views',dates={startDate:'2026-11-29',endDate:'2026-12-28'};
@@ -41,7 +42,7 @@ jobs:
             nodes.push(code,write);
             const connections={};for(let i=0;i<nodes.length-1;i++)connections[nodes[i].name]={main:[[{node:nodes[i+1].name,type:'main',index:0}]]};
             workflow=await api('POST','workflows',{name:'TEMP Grace YouTube analytics readonly '+randomUUID(),nodes,connections,settings:{executionOrder:'v1'}});
-            await api('POST','workflows/'+workflow.id+'/activate');active=true;
+            await api('POST','workflows/'+workflow.id+'/activate');active=true; const live=await api('GET','workflows/'+workflow.id);if(!live.active)throw Error('Activation not confirmed'); await new Promise(r=>setTimeout(r,2000));
             const r=await fetch(base+'/webhook/'+path,{method:'POST',headers:{'X-Grace-Read-Key':secret,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(120000)});
             const b=await r.json().catch(()=>({}));const item=Array.isArray(b)?b[0]:b;const result=item?.json??item;console.log('Webhook HTTP',r.status,'Private write HTTP',result?.statusCode??'unknown','Updated rows',result?.body?.updatedRows??null);
             if(!r.ok||result?.statusCode!==200)throw Error('Private write not confirmed');
