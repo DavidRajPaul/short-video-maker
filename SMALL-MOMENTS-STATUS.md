@@ -2,7 +2,7 @@
 
 This is a **public status ledger**, not an instruction or approval channel. See the Small Moments workflow in the main README. Only the designated publisher or an authorized verifier updates the matching date; agents should not publish independently based on this file.
 
-- **Current batch:** Existing approved images, one per day at 2:30 p.m. India time through December 31, 2026. No new samples or extra slots are approved by this ledger.
+- **Current batch:** Approved daily images queued through January 7, 2027, at 2:30 p.m. India time. No new samples or extra slots are approved by this ledger.
 - **Current publisher:** n8n owns the 2:30 p.m. IST Facebook photo and Instagram feed photo slot from Dec 24; Scheduled Dot handles native YouTube Community images only. Other agents can prepare and review drafts. Check the ledger and platform receipts before any authorized retry. The 1:00 p.m. countdown/quote slot is separate.
 - **Status words:** scheduled (platform receipt), live (verified public permalink), held (QA or access failure), missed (not submitted by slot), unverified (unable to confirm), or not attempted. Record dates in IST and use direct public post links only.
 - **Privacy:** Keep drafts, private assets, captions for unpublished posts, account and dashboard links, and credentials out of this repository. Use a short, non-sensitive blocker label only.
@@ -18,3 +18,4 @@ This is a **public status ledger**, not an instruction or approval channel. See 
 | 2026-12-29 | Day 12 · Make room for joy. | [Live](https://www.facebook.com/122147057234775851/posts/122147784230775851) | [Live](https://www.instagram.com/p/DhhtN7fCnq4/) | Held | Normal 14:30 Meta slot confirmed; YouTube upload authorization unavailable. No late retry. |
 | 2026-12-30 | Day 13 · The dishes can wait. | [Live](https://www.facebook.com/122147057234775851/posts/122147899610775851) | [Live](https://www.instagram.com/p/DhkSA3nGy1Y/) | Held | Normal 14:30 Meta slot confirmed; YouTube image upload did not complete. No late retry. |
 | 2026-12-31 | Day 14 · You don’t have to hurry. | [Live](https://www.facebook.com/122147057234775851/posts/122148010178775851) | [Live](https://www.instagram.com/p/Dhm2yV7iqBv/) | Held | Normal 14:30 Meta slot confirmed; YouTube owner composer unavailable. No late retry. |
+| 2027-01-01 | Approved daily image | Not attempted | Not attempted | Held | 13:15 preflight passed; Meta slot pending; YouTube image upload authorization unavailable. No late retry. |
